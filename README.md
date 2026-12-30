@@ -34,10 +34,10 @@ for the EEG and simulation experiments.
 | Module | Functions | What they do |
 |---|---|---|
 | **Augmentation family** | `augment_cov_amplitude_matched_euclidean()` (E0), `augment_cov_riemannian()` (G0), `augment_cov_empirical_tangent()` (G1), `augment_cov_geodesic_mixup()` (G2), `augment_cov_alignment_riemannian()` (A0) | Five SPD-aware ways to expand a covariance set, ranging from off-manifold Euclidean control to log-Euclidean geodesic mixup |
-| **Fidelity audit** | `audit_covariance_fidelity()` + 5 standalone metrics (`cov_affine_invariant_distance`, `cov_eigenvalue_correlation`, `cov_trace_ratio`, `cov_condition_ratio`, `cov_anchor_perturbation_distance`) | Six-metric audit, raw + dimension-normalised, that lets you decide whether a synthetic stack is safe to use downstream |
-| **Manifest replay** | `read_calibration_manifest()`, `replay_from_manifest()` | Read the per-cell calibration manifest written by the Python protocol driver and reconstruct the synthetic stack byte-equivalently in R |
+| **Fidelity audit** | `audit_covariance_fidelity()` and six standalone metrics | Compare covariance geometry and power. Evaluate decoding accuracy separately. |
+| **Manifest replay** | `read_calibration_manifest()`, `replay_from_manifest()` | Read the shared manifest format and repeat a seeded augmentation in R |
 | **Drift options** | `generate_drift_rotations(process = "ou" \| "fbm", hurst = ...)` | Mean-reverting OU/AR(1) drift (default) or long-memory fBm drift via Mandelbrot--van Ness kernel |
-| **Safety guard** | Internal `.warn_synthetic_real_ratio()` | Warns when n_aug per anchor risks the budget-dependent failure documented in the paper at synthetic:real >= 3:1 |
+| **G0 warning** | Internal `.warn_synthetic_real_ratio()` | Flags ratios of 3:1 or higher with 10–39 anchors. [Shen (2026)](https://doi.org/10.3390/sym18121952) found that the effect of G0 depended on the classifier's covariance estimator. |
 | **Bundled examples** | `data(example_anchors)`, `inst/extdata/example_manifest.csv` | Eight 6 x 6 SPD anchors and a 10-row manifest; vignettes and tests run out of the box without external data |
 
 ---
@@ -83,12 +83,12 @@ audit <- function(a) audit_covariance_fidelity(
 
 sapply(list(E0 = aug_e0, G0 = aug_g0, G1 = aug_g1, G2 = aug_g2), audit)
 #>     E0     G0     G1     G2
-#>  0.713  0.604  0.600  0.491
+#>  0.708  0.609  0.578  0.495
 ```
 
-Lower distance = closer to the class-mean covariance geometry.
-The expected ranking E0 > G0 > G1 > G2 is reproduced in seconds on
-the bundled toy data.
+Lower values indicate smaller distances to the mean of all eight anchors.
+The [published study](https://doi.org/10.3390/sym18121952) also assessed
+class-specific references, held-out source trials and decoding accuracy.
 
 ---
 
@@ -138,7 +138,7 @@ samples:
 | **E0** | `augment_cov_amplitude_matched_euclidean()` | Off-manifold Euclidean perturbation, calibrated so the median anchor distance matches G0's --- the "fair" off-manifold control |
 | **G0** | `augment_cov_riemannian()` | Isotropic tangent jitter at each anchor; legacy log-Euclidean baseline |
 | **G1** | `augment_cov_empirical_tangent()` | Class-aware Gaussian in tangent coordinates with Ledoit--Wolf shrinkage |
-| **G2** | `augment_cov_geodesic_mixup()` | Same-class log-Euclidean geodesic interpolation; the most fidelity-preserving variant in the audit |
+| **G2** | `augment_cov_geodesic_mixup()` | Log-Euclidean interpolation between two anchors of the same class |
 | **A0** | `augment_cov_alignment_riemannian()` | Transductive Riemannian alignment of source covariances to the (unlabeled) target session mean |
 
 E0/G0/G1/G2 are non-transductive: they need only labeled source
@@ -149,7 +149,7 @@ target stack.
 
 `audit_covariance_fidelity()` returns six metrics in one call:
 
-- **log-Euclidean distance** to a class-mean reference,
+- **log-Euclidean distance** to a reference covariance (the mean of the supplied anchors by default),
 - **affine-invariant Riemannian distance** to the same reference,
 - **eigenvalue correlation** with the reference,
 - **trace ratio** (synthetic mean over reference),
@@ -159,7 +159,7 @@ target stack.
 
 Every distance is also reported dimension-normalised by
 $\sqrt{p(p+1)/2}$ so audits across datasets with different channel
-counts can be pooled honestly. The five standalone metric functions
+counts can be compared. The six standalone metric functions
 are exported individually if you want to mix them into a custom
 pipeline.
 
@@ -171,12 +171,10 @@ in the study's code archive (`scripts/protocol/`) writes a
 $(\text{dataset}, \text{subject}, \text{budget}, \text{resample}, \text{method}, \text{class})$
 cell, the source-trial ids, per-method seed, and augmentation ratio.
 
-`read_calibration_manifest()` parses that CSV; `replay_from_manifest()`
-reconstructs the synthetic stack for one cell using the recorded
-seeds. The output is byte-equivalent to a direct seeded call to the
-same augmentation routine, which means the audit trail is closed:
-anyone with the manifest, the source covariances, and TensorEEG can
-reproduce the synthetic stack without rerunning the Python driver.
+`read_calibration_manifest()` parses the CSV. Pass one cell, the source
+covariances, labels and original augmentation settings to
+`replay_from_manifest()`. The recorded seed reproduces a direct R call
+with the same inputs. Python uses a different random number generator.
 
 A0 is intentionally not replayable from manifest seeds alone (it
 needs the target session covariances), so it is documented as a
@@ -194,7 +192,7 @@ browseVignettes("TensorEEG")
 |---|---|
 | [`tensoreeg-validation`](vignettes/tensoreeg-validation.Rmd) | Spatial and temporal covariance validation of `sim_eeg_master()` --- volume conduction, low-rank source structure, ACF peaks at the configured target frequencies |
 | [`covariance-audit`](vignettes/covariance-audit.Rmd) | The end-to-end E0 / G0 / G1 / G2 fidelity audit on the bundled `example_anchors`, reproducing the ranking shown above |
-| [`manifest-replay`](vignettes/manifest-replay.Rmd) | Cross-language reproducibility demo: read the bundled manifest CSV, replay each method's synthetic stack, and verify byte-equivalence to a direct seeded call |
+| [`manifest-replay`](vignettes/manifest-replay.Rmd) | Read the bundled manifest, replay each method in R and compare G2 with a direct seeded R call |
 
 ---
 
@@ -205,7 +203,7 @@ browseVignettes("TensorEEG")
 devtools::test()
 ```
 
-The test suite is currently 45 test blocks (120 assertions) across 8 files,
+The test suite contains 45 test blocks across 8 files,
 including end-to-end integration tests that exercise the full
 `sim_eeg_master() -> tensor_to_cov() -> augment_cov_*() ->
 audit_covariance_fidelity()` pipeline and verify byte-equivalent
@@ -217,6 +215,7 @@ manifest replay.
 
 If you use TensorEEG in published work, please cite the
 [article](https://doi.org/10.3390/sym18121952) and the software version you used.
+Run `citation("TensorEEG")` in R to display both references.
 
 ```bibtex
 @article{Shen2026Covariance,

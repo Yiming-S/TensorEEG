@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it using the metadata below."
+message: "Please cite the published article and the software version you used."
 type: software
 title: "TensorEEG"
 abstract: "Physics-constrained synthetic EEG tensor simulation and covariance-aware SPD augmentation with a six-metric fidelity audit and manifest replay."
@@ -12,6 +12,20 @@ version: "0.10.0"
 repository-code: "https://github.com/Yiming-S/TensorEEG"
 url: "https://github.com/Yiming-S/TensorEEG"
 license: MIT
+preferred-citation:
+  type: article
+  authors:
+    - family-names: "Shen"
+      given-names: "Yiming"
+      orcid: "https://orcid.org/0009-0004-6282-3755"
+  title: "Covariance-Aware Augmentation for Cross-Session BCI: A Multi-Dataset Evaluation"
+  journal: "Symmetry"
+  year: 2026
+  volume: 18
+  issue: 12
+  start: 1952
+  doi: "10.3390/sym18121952"
+  url: "https://doi.org/10.3390/sym18121952"
 keywords:
   - EEG
   - data augmentation

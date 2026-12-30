@@ -13,9 +13,7 @@
 #       drive the same pipeline used in the covariance-audit and
 #       manifest-replay vignettes;
 #
-#   (3) Manifest-driven replay reproduces a seeded augmentation
-#       byte-equivalently, so the cross-language reproducibility claim
-#       holds within R.
+#   (3) Manifest-driven replay reproduces a direct seeded G2 call in R.
 
 helper_assemble_anchors <- function(seed = 7L, n_per_class = 4L,
                                     p = 6L, n_time = 400L) {
@@ -98,8 +96,7 @@ test_that("end-to-end pipeline: anchors -> augment x4 -> fidelity audit", {
                   nrow(anchors[[1]]) * (nrow(anchors[[1]]) + 1) / 2)
   }
 
-  # E0 sits off-manifold by construction, so its log-Euclidean
-  # distance to the class-mean reference must exceed G2's.
+  # Compare distances to the pooled mean on these seeded anchors.
   expect_gt(res_e0$log_euclidean_to_reference,
             res_g2$log_euclidean_to_reference)
 })

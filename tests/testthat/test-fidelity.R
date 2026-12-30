@@ -75,17 +75,14 @@ test_that("audit_covariance_fidelity handles empty synthetic stack", {
 })
 
 # ---------------------------------------------------------------------
-# Mechanism check: E0 should be farther from class-mean than G0 on
-# average for the same anchor set under matched amplitude. This is the
-# manuscript's main mechanism finding (Shen & Degras 2026, Table 6).
+# Compare E0 and G0 from Shen (2026), doi:10.3390/sym18121952, on this
+# synthetic fixture using the pooled anchor mean as the reference.
 # ---------------------------------------------------------------------
 
-test_that("E0 has larger AI distance to class-mean than G0 on average", {
+test_that("E0 has larger mean AI distance than G0 to this pooled reference", {
   anchors <- lapply(1:12, function(k) helper_spd(5L, 300L + k))
   labels <- rep(c(0L, 1L), each = 6L)
-  # Suppress the budget-ratio warning: this test verifies a mechanism
-  # claim, not the warning itself; the warning is exercised separately
-  # in test-audit-family.R.
+  # test-audit-family.R checks the budget-ratio warning separately.
   g0 <- suppressWarnings(augment_cov_riemannian(
     anchors, n_aug = 3L, sigma = 0.10, labels = labels, seed = 1L))
   e0 <- augment_cov_amplitude_matched_euclidean(anchors, n_aug = 3L,

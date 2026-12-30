@@ -48,8 +48,7 @@ A list with elements
 }
 }
 \description{
-Implements the covariance-aware augmentation procedure used to
-validate the EEG simulation framework on public BCI benchmarks. For
+Implements the G0 method in Shen (2026), \doi{10.3390/sym18121952}. For
 each anchor covariance matrix \eqn{\mathbf{C}_i} the function maps to
 the log-Euclidean tangent space, adds class-preserving symmetric
 Gaussian perturbation and an optional session-drift component, and

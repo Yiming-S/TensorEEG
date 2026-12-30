@@ -23,26 +23,11 @@ library(TensorEEG)
 
 ## What this vignette demonstrates
 
-This vignette is the R-side counterpart of the Python protocol scripts
-in `scripts/protocol/` for Shen & Degras (2026). It walks through:
-
-1. Loading the bundled example SPD anchor stack.
-2. Generating synthetic covariances with the four covariance-aware
-   augmentation routines used in the multi-dataset audit ---
-   E0 (off-manifold control), G0, G1, and G2.
-3. Running the six-metric fidelity audit against the class-mean
-   covariance reference.
-4. Tabulating the results so they can be compared to the manuscript's
-   Table 5.
-
-The audit answers a single question: **for a fixed set of source
-anchors, which augmentation rule keeps the synthetic covariance stack
-closest to the real class geometry?** The expected ordering at the
-covariance-distance metrics is
-
-$$\text{E0} \;>\; \text{G0} \;>\; \text{G1} \;>\; \text{G2}$$
-
-with G2 (log-Euclidean geodesic mixup) the most fidelity-preserving.
+This example compares four covariance augmentation methods evaluated by
+[Shen (2026)](https://doi.org/10.3390/sym18121952). It uses eight bundled
+covariance matrices as anchors. For each method (E0, G0, G1, G2), we
+generate synthetic matrices and measure their distances to the mean of
+all eight anchors and to the anchor that generated each matrix.
 
 ## Load the example anchors
 
@@ -61,9 +46,8 @@ class 1 (6 Hz lower-frequency); each is a 6 x 6 SPD covariance.
 
 ## Run the four augmentation routines
 
-We fix the per-method seed so the table below is exactly reproducible
-across machines. The augmentation ratio `n_aug = 3` matches the
-revised primary protocol (synthetic:real ratio of 3 per anchor).
+We set a seed for each method. With `n_aug = 3`, each anchor generates
+three synthetic covariance matrices.
 
 ```{r run-augmentations}
 n_aug <- 3L
@@ -99,11 +83,10 @@ sapply(list(E0 = aug_e0, G0 = aug_g0, G1 = aug_g1, G2 = aug_g2),
 
 ### E0 amplitude-match diagnostic
 
-E0 is the off-manifold control: an Euclidean perturbation calibrated so
-its median anchor-distance matches G0's. The match ratio rho should be
-close to 1.0; a large deviation would signal that the matching routine
-failed to find a target sigma. The package surfaces rho as a
-diagnostic:
+E0 calibrates the scale of Euclidean noise against a G0 reference draw.
+The diagnostic `rho` divides the median E0 distance from its anchors by
+the target median distance. Check `success` to see whether the ratio
+falls within the specified tolerance of 1.
 
 ```{r e0-rho}
 aug_e0$diagnostic
@@ -111,12 +94,12 @@ aug_e0$diagnostic
 
 ## Six-metric fidelity audit
 
-`audit_covariance_fidelity()` returns the six metrics used in Table 5
-of the manuscript: log-Euclidean and affine-invariant distances to the
-class-mean reference, eigenvalue correlation, trace ratio, condition-
-number ratio, and anchor-perturbation distance --- plus the dimension-
-normalised versions of the distance metrics. We run the audit per
-method and stitch the results into a single comparison table.
+With both classes in a single call, `audit_covariance_fidelity()` uses
+the arithmetic mean of all eight anchors as its reference. It reports
+log-Euclidean and affine-invariant distances, eigenvalue correlation,
+trace and condition-number ratios, and the mean distance from synthetic
+matrices to their respective anchors. The table shows selected metrics and
+the normalised log-Euclidean distance.
 
 ```{r audit}
 methods <- list(E0 = aug_e0, G0 = aug_g0, G1 = aug_g1, G2 = aug_g2)
@@ -148,31 +131,23 @@ audit_table
 
 ### How to read the table
 
-- **LE_distance / AI_distance.** Lower is better: synthetic stack is
-  closer in covariance geometry to the class-mean reference. The
-  expected ordering is E0 > G0 > G1 > G2.
-- **trace_ratio.** Closer to 1.0 means the synthetic mean preserves the
-  total power of the reference. Note that G0 can inflate this even when
-  it preserves SPD-manifold membership.
-- **cond_ratio.** Closer to 1.0 means the synthetic mean preserves
-  conditioning. G0 isotropic jitter can degrade conditioning relative
-  to E0 even though E0 is off-manifold.
-- **anchor_dist.** Mean Frobenius distance from each synthetic
-  covariance back to its anchor in log-Euclidean coordinates.
-- **LE_normalized.** Distance divided by sqrt(p(p+1)/2). This is the
-  metric used for cross-channel-count pooling in Table 5 of the
-  manuscript.
+- **LE_distance / AI_distance.** These are the average distances from
+  synthetic matrices to the pooled reference. Smaller values indicate
+  that the matrices lie closer to this mean.
+- **trace_ratio.** A ratio near 1 indicates similar total power in the
+  synthetic mean and the reference.
+- **cond_ratio.** A ratio near 1 indicates similar condition numbers.
+- **anchor_dist.** This is the mean log-Euclidean distance from each
+  synthetic covariance to its own anchor.
+- **LE_normalized.** This divides the log-Euclidean distance by
+  $\sqrt{p(p+1)/2}$, where $p$ is the channel count.
 
-This is the same multi-metric profile reported in the paper: distance
-metrics rank E0/G0/G1/G2 monotonically, but trace and conditioning
-metrics show that G0's isotropic jitter has its own fidelity costs.
-That is why the manuscript treats fidelity as a multi-metric audit
-rather than a single pass/fail score.
+Two methods can produce similar distances to the pooled mean while
+preserving different amounts of variation within each class.
 
 ## Visualisation
 
-A bar chart of the normalised LE distance makes the ranking
-unambiguous:
+The bars compare the four methods on the bundled example.
 
 ```{r plot, fig.width = 6, fig.height = 4}
 op <- par(mar = c(4, 4.2, 3, 1))
@@ -180,30 +155,25 @@ barplot(
   audit_table$LE_normalized,
   names.arg = audit_table$method,
   col = c("#d95f02", "#7570b3", "#1b9e77", "#66c2a5"),
-  main = "Dimension-normalised LE distance to class mean",
+  main = "Normalised LE distance to the pooled mean",
   ylab = "d_LE / sqrt(p(p+1)/2)",
   border = NA
 )
 par(op)
 ```
 
-## What is and is not in the audit
+## How the published study assessed fidelity
 
-This vignette runs the audit on a small two-class toy stack so it
-finishes in seconds. The full multi-dataset audit in the manuscript:
-
-- Pools fidelity metrics across BNCI2014_001, BNCI2014_004, Zhou2016
-  and Stieger2021 (N = 32 subjects, p ranging from 3 to 60).
-- Uses the calibration manifest written by the Python driver to fix
-  the random anchors-per-resample exactly.
-- Reports paired Wilcoxon tests of E0 vs each geometry-preserving
-  variant.
+[Shen (2026)](https://doi.org/10.3390/sym18121952) evaluated four EEG
+datasets using Python scripts. The study compared synthetic covariances
+with class centers and with source trials held out of calibration.
+It also measured classification accuracy on a later session. The
+table above describes only the eight-anchor R example.
 
 To use the manifest-based replay yourself, see
 `vignette("manifest-replay")`.
 
 ## Reference
 
-Shen, Y., & Degras, D. (2026). *Covariance Geometry as a Safety
-Constraint for Cross-Session BCI Augmentation: A Multi-Dataset
-Non-Inferiority and Fidelity Audit.*
+Shen, Y. (2026). Covariance-Aware Augmentation for Cross-Session BCI: A Multi-Dataset Evaluation.
+*Symmetry, 18*(12), 1952. [https://doi.org/10.3390/sym18121952](https://doi.org/10.3390/sym18121952)

@@ -28,12 +28,11 @@
 #' @param sigma_eps Numeric. The standard deviation of the innovation noise (default: 0.05).
 #'   Controls the magnitude/speed of the drift.
 #' @param process Character. The angle dynamics. \code{"ou"} (default)
-#'   uses a mean-reverting AR(1)/Ornstein--Uhlenbeck process and is the
-#'   drift used by the SimEEG benchmark in Shen \& Degras (2026).
+#'   uses a mean-reverting AR(1)/Ornstein--Uhlenbeck process.
 #'   \code{"fbm"} uses fractional Brownian motion of Hurst index
-#'   \code{hurst} as a long-memory alternative; this option is provided
-#'   for sensitivity studies (e.g.\ Hurst sweeps in supplementary
-#'   analyses) and is not used by the reported SimEEG runs.
+#'   \code{hurst}. These options control the R simulator. Shen (2026),
+#'   \doi{10.3390/sym18121952}, used separate Python scripts for the
+#'   published simulation experiments.
 #' @param hurst Numeric in \code{(0, 1)}. Hurst index for the fBm path
 #'   (default 0.85). Values \code{> 0.5} produce long-memory drift;
 #'   ignored when \code{process == "ou"}.

@@ -6,14 +6,12 @@ Authors@R: person("Yiming", "Shen", email = "yiming.shen001@umb.edu", role = c("
 Description: Generates synthetic EEG data as 3rd-order tensors using
     physically constrained mixing matrices (Fibonacci grid, Graph
     Laplacian) and manifold dynamics (Lie algebra drift) to benchmark
-    BCI algorithms; also provides the covariance-aware augmentation
-    family used in the multi-dataset cross-session safety audit of
-    Shen and Degras (2026), including amplitude-matched Euclidean
+    BCI algorithms. Implements covariance methods evaluated by
+    Shen (2026) <doi:10.3390/sym18121952>, including amplitude-matched Euclidean
     perturbation (E0), log-Euclidean isotropic jitter (G0), empirical
     tangent Gaussian jitter (G1), log-Euclidean geodesic mixup (G2),
-    Riemannian alignment (A0), a six-metric covariance fidelity audit,
-    and manifest-based replay of synthetic stacks for reproducibility
-    audits.
+    and Riemannian alignment (A0). Also provides six covariance
+    fidelity metrics and manifest-based replay of synthetic samples.
 License: MIT + file LICENSE
 Encoding: UTF-8
 RoxygenNote: 7.3.2

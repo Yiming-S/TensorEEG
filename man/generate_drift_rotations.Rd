@@ -8,7 +8,9 @@ generate_drift_rotations(
   n_sources,
   n_trials,
   alpha_ou = 0.95,
-  sigma_eps = 0.05
+  sigma_eps = 0.05,
+  process = c("ou", "fbm"),
+  hurst = 0.85
 )
 }
 \arguments{
@@ -17,10 +19,22 @@ generate_drift_rotations(
 \item{n_trials}{Integer. The number of trials to simulate.}
 
 \item{alpha_ou}{Numeric. The autoregressive coefficient for the OU process (default: 0.95).
-Values closer to 1 imply strong memory (slow drift); values closer to 0 imply white noise (jitter).}
+Values closer to 1 imply strong memory (slow drift); values closer to 0 imply white noise (jitter).
+Used only when \code{process == "ou"} (default).}
 
 \item{sigma_eps}{Numeric. The standard deviation of the innovation noise (default: 0.05).
 Controls the magnitude/speed of the drift.}
+
+\item{process}{Character. The angle dynamics. \code{"ou"} (default)
+uses a mean-reverting AR(1)/Ornstein--Uhlenbeck process.
+\code{"fbm"} uses fractional Brownian motion of Hurst index
+\code{hurst}. These options control the R simulator. Shen (2026),
+\doi{10.3390/sym18121952}, used separate Python scripts for the
+published simulation experiments.}
+
+\item{hurst}{Numeric in \code{(0, 1)}. Hurst index for the fBm path
+(default 0.85). Values \code{> 0.5} produce long-memory drift;
+ignored when \code{process == "ou"}.}
 }
 \value{
 A list of length \code{n_trials}, where each element is an

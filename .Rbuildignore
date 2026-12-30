@@ -10,3 +10,4 @@
 ^TensorEEG_.*\.tar\.gz$
 ^LICENSE\.md$
 ^\.github$
+^CITATION\.cff$

@@ -39,10 +39,9 @@ engine. It mathematically verifies that the synthetic data produced by
    autocorrelation function (ACF), which should peak at lags
    corresponding to the configured target frequencies.
 
-Successful validation confirms the synthetic tensor is suitable for
-tensor decomposition, Riemannian-geometry benchmarking, or as the
-SimEEG positive-control input to the covariance-aware augmentation
-audit (see `vignette("covariance-audit")`).
+This walkthrough uses the R simulator that accompanies
+[Shen (2026)](https://doi.org/10.3390/sym18121952). The published
+EEG and synthetic experiments used separate Python scripts.
 
 ## Generate a synthetic tensor
 
@@ -167,15 +166,12 @@ neurophysiological priors used to design TensorEEG.
 
 ## Next steps
 
-- See `vignette("covariance-audit")` for an end-to-end demonstration of
-  the four covariance augmentation routines (E0, G0, G1, G2) and the
-  six-metric fidelity audit on these covariances.
-- See `vignette("manifest-replay")` for using the calibration manifest
-  written by the Python protocol driver to replay synthetic stacks
-  byte-equivalently in R.
+- See `vignette("covariance-audit")` for an example of four augmentation
+  methods (E0, G0, G1, G2) on the eight bundled covariance matrices.
+- See `vignette("manifest-replay")` to compare a manifest replay with
+  a direct seeded call in R.
 
 ## Reference
 
-Shen, Y., & Degras, D. (2026). *Covariance Geometry as a Safety
-Constraint for Cross-Session BCI Augmentation: A Multi-Dataset
-Non-Inferiority and Fidelity Audit.*
+Shen, Y. (2026). Covariance-Aware Augmentation for Cross-Session BCI: A Multi-Dataset Evaluation.
+*Symmetry, 18*(12), 1952. [https://doi.org/10.3390/sym18121952](https://doi.org/10.3390/sym18121952)

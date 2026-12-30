@@ -1,8 +1,8 @@
 #' Read a Calibration Manifest CSV
 #'
 #' @description
-#' Reads the per-row calibration manifest produced by the Python protocol
-#' driver
+#' Reads the calibration manifest from the Python protocol driver in
+#' the code archive for Shen (2026), \doi{10.3390/sym18121952}
 #' (\code{scripts/protocol/manifest.py::write_manifest}; one row per
 #' \code{(dataset, subject, budget, resample, method, class)}). The
 #' manifest is the audit trail that lets a third party replay synthetic
@@ -49,10 +49,8 @@ read_calibration_manifest <- function(path) {
 #' \code{(dataset, subject, budget, resample, method)} cell of a
 #' calibration manifest, using the per-method seed recorded in the
 #' manifest and the source-session covariance list provided by the
-#' caller. This is the R-side analogue of
-#' \code{scripts/protocol/run_fidelity.py::_regenerate_synthetic} and
-#' makes the protocol's reproducibility infrastructure available to R
-#' users without leaving the language.
+#' caller. The R routines use R's random number generator. Replaying
+#' the same seed in Python can produce different synthetic matrices.
 #'
 #' @details
 #' The manifest is grouped by \code{(dataset, subject, budget,
@@ -78,7 +76,8 @@ read_calibration_manifest <- function(path) {
 #' @param source_labels Vector of source-session labels of length
 #'   \code{length(source_cov_list)}.
 #' @param ratio_per_anchor Augmentation ratio (\code{n_aug}) used in
-#'   the original run. Default 3 to match the primary protocol.
+#'   the original run. Defaults to 3. Supply this argument explicitly
+#'   when the manifest records a different ratio.
 #' @param g0_sigma Tangent perturbation scale used by G0 (and as the
 #'   amplitude-matching reference for E0). Default 0.15.
 #' @param g1_sigma Empirical-tangent scale for G1. Default 0.15.

@@ -116,11 +116,10 @@ cov_condition_ratio <- function(C_aug, C_real) {
 #'
 #' @description
 #' Mean log-Euclidean distance from each synthetic covariance to its
-#' originating anchor. Used by the E0 amplitude-matching diagnostic to
-#' verify that the off-manifold and on-manifold methods produce
-#' comparable per-anchor perturbation magnitudes; a ratio
-#' \eqn{\rho = d_{E0}/d_{G0}} close to 1 indicates the matching
-#' contract is satisfied (Shen \& Degras, 2026).
+#' originating anchor. For the E0 and G0 methods described by Shen
+#' (2026), \doi{10.3390/sym18121952}, this measures average perturbation
+#' size. The E0 calibration diagnostic in
+#' \code{\link{augment_cov_amplitude_matched_euclidean}} compares medians.
 #'
 #' @param anchors List of SPD anchor covariance matrices.
 #' @param synthetic List of SPD synthetic covariance matrices.
@@ -150,26 +149,25 @@ cov_anchor_perturbation_distance <- function(anchors, synthetic,
 #' Six-Metric Covariance Fidelity Audit
 #'
 #' @description
-#' One-call wrapper that returns the six fidelity metrics used in the
-#' multi-dataset audit of Shen \& Degras (2026): log-Euclidean distance
+#' Computes six covariance metrics for the augmentation methods
+#' evaluated by Shen (2026). These include log-Euclidean distance
 #' to a reference, affine-invariant Riemannian distance to a reference,
 #' eigenvalue-spectrum correlation, trace ratio, condition-number ratio,
-#' and anchor-to-synthetic perturbation distance. Returns the row both
-#' in raw form and dimension-normalised by \eqn{\sqrt{p(p+1)/2}} so that
-#' comparisons across datasets with different channel counts are not
-#' dominated by the trivial dimension scaling.
+#' and anchor-to-synthetic perturbation distance. The three distances
+#' are also returned after division by \eqn{\sqrt{p(p+1)/2}}.
 #'
 #' @param anchors List of SPD anchor covariance matrices.
 #' @param synthetic List of SPD synthetic covariance matrices.
 #' @param anchor_idx Integer vector mapping each synthetic to its anchor.
-#' @param reference Optional SPD matrix used as the per-class reference for
-#'   the LE / AI / spectrum / trace / condition metrics. Defaults to the
-#'   element-wise mean of \code{anchors}.
+#' @param reference Optional SPD matrix for the distance, spectrum, trace
+#'   and condition metrics. Defaults to the element-wise mean of all
+#'   supplied \code{anchors}. For class-specific comparisons, call the
+#'   function separately for each class and reindex \code{anchor_idx}.
 #' @return A named list of metric values (raw and normalised).
 #' @references
-#' Shen, Y., Degras, D. (2026). Covariance Geometry as a Safety
-#' Constraint for Cross-Session BCI Augmentation: A Multi-Dataset
-#' Non-Inferiority and Fidelity Audit. \emph{(this manuscript).}
+#' Shen, Y. (2026). Covariance-Aware Augmentation for Cross-Session BCI:
+#' A Multi-Dataset Evaluation. \emph{Symmetry, 18}(12), 1952.
+#' \doi{10.3390/sym18121952}
 #' @seealso \code{\link{cov_logeuclidean_distance}},
 #'   \code{\link{cov_affine_invariant_distance}},
 #'   \code{\link{cov_eigenvalue_correlation}},

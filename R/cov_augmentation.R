@@ -130,8 +130,7 @@ cov_logeuclidean_distance <- function(C1, C2) {
 #' Riemannian (Log-Euclidean) Augmentation of Trial Covariance Matrices
 #'
 #' @description
-#' Implements the covariance-aware augmentation procedure used to
-#' validate the EEG simulation framework on public BCI benchmarks. For
+#' Implements the G0 method in Shen (2026), \doi{10.3390/sym18121952}. For
 #' each anchor covariance matrix \eqn{\mathbf{C}_i} the function maps to
 #' the log-Euclidean tangent space, adds class-preserving symmetric
 #' Gaussian perturbation and an optional session-drift component, and
@@ -312,13 +311,8 @@ augment_cov_riemannian <- function(cov_list, n_aug = 5L, sigma = 0.10,
 }
 
 
-# Internal: budget-ratio warning. When the synthetic-to-real ratio
-# (n_aug per anchor) is large, isotropic tangent jitter can dominate
-# the LDA pooled-covariance estimate at moderate calibration budgets;
-# reproducible failure mode documented for G0 in Shen & Degras (2026).
-# The warning is restricted to the regime where the failure was actually
-# observed (10 <= n_anchor < 40 with r >= 3); toy-sized anchor lists
-# (n_anchor < 10) are typically unit-test fixtures and are skipped.
+# The warning uses the total number of anchors. Shen (2026) reports
+# calibration budgets per class and compares two LDA covariance estimators.
 .warn_synthetic_real_ratio <- function(n_aug, n_anchor,
                                        ratio_threshold = 3L,
                                        lower_anchor = 10L,
@@ -327,11 +321,10 @@ augment_cov_riemannian <- function(cov_list, n_aug = 5L, sigma = 0.10,
       n_anchor >= lower_anchor &&
       n_anchor < upper_anchor) {
     warning(sprintf(
-      paste0("Synthetic-to-real ratio %d:1 with only %d real anchors. ",
-             "Isotropic tangent jitter (G0) showed a reproducible ",
-             "budget-dependent failure on BNCI2014_001 at ncal=30 with ",
-             "r=3 in Shen & Degras (2026); consider G2 (geodesic mixup) ",
-             "or a smaller n_aug if downstream accuracy is the goal."),
+      paste0("Synthetic-to-real ratio %d:1 with %d real anchors. ",
+             "Check G0 against a real-only baseline. On BNCI2014_001 at ",
+             "30 trials per class and a 3:1 ratio, the effect depended on ",
+             "the LDA covariance estimator (Shen, 2026, doi:10.3390/sym18121952)."),
       as.integer(n_aug), as.integer(n_anchor)),
       call. = FALSE)
   }
@@ -608,9 +601,9 @@ augment_cov_empirical_tangent <- function(cov_list, labels, n_aug = 5L,
 #' covariance is
 #' \deqn{\tilde{\mathbf{C}} = \exp\!\big( (1-\alpha) \log \mathbf{C}_i
 #'   + \alpha \log \mathbf{C}_j \big).}
-#' G2 was the most stable geometry-preserving variant in the audit of
-#' Shen \& Degras (2026), with pooled paired-difference standard deviation
-#' \eqn{\hat\tau = 0.08} pp across four datasets at \eqn{n_\mathrm{cal}=20}.
+#' Shen (2026), \doi{10.3390/sym18121952}, evaluated G2 on four
+#' motor imagery datasets and measured both within-class variation
+#' and cross-session decoding accuracy.
 #'
 #' @param cov_list List of SPD anchor covariance matrices.
 #' @param labels Vector of anchor labels.
@@ -717,10 +710,10 @@ augment_cov_geodesic_mixup <- function(cov_list, labels, n_aug = 5L,
 #' \emph{unlabeled} target-session covariance stack via
 #' \deqn{\mathbf{W} = \mathbf{M}_T^{1/2} \mathbf{M}_S^{-1/2},
 #'   \quad \tilde{\mathbf{C}}_i = \mathbf{W} \mathbf{C}_i \mathbf{W}^{\top}.}
-#' A0 consults unlabeled target covariances and is therefore a
-#' \emph{transductive} method; it does not enter the non-transductive
-#' primary non-inferiority family of Shen \& Degras (2026) and is
-#' reported there as a transfer-learning upper bound.
+#' A0 uses unlabeled target covariances. Shen (2026),
+#' \doi{10.3390/sym18121952}, reported this transductive comparator
+#' separately in the supplement and excluded it from both families
+#' of non-inferiority tests.
 #'
 #' @param source_cov_list List of SPD source-session covariances (anchors).
 #' @param target_cov_list List of SPD target-session covariances

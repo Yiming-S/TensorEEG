@@ -1,12 +1,12 @@
 ---
-title: "Manifest-Based Replay (Cross-Language Reproducibility)"
+title: "Replaying a Calibration Manifest in R"
 author: "Yiming Shen"
 date: "`r Sys.Date()`"
 output:
   rmarkdown::html_vignette:
     toc: true
 vignette: >
-  %\VignetteIndexEntry{Manifest-Based Replay (Cross-Language Reproducibility)}
+  %\VignetteIndexEntry{Replaying a Calibration Manifest in R}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -21,26 +21,16 @@ library(TensorEEG)
 
 ## Why a manifest?
 
-The audit in Shen & Degras (2026) writes a `calibration_manifest.csv`
-for every `(dataset, subject, budget, resample, method, class)` cell.
-Each row records:
+The Python scripts used in [Shen (2026)](https://doi.org/10.3390/sym18121952)
+record calibration draws in a manifest. Each row corresponds to a
+dataset, subject, budget, resample, method, and class. It lists the
+source trial IDs, method seed, number of synthetic samples per anchor,
+and a flag indicating whether target session IDs were used.
 
-- the real source-session trial ids that served as anchors,
-- the per-method seed used to draw the synthetic stack,
-- the augmentation ratio,
-- a `target_session_ids_used` flag for the leakage audit.
-
-This manifest is the audit trail that lets a third party regenerate
-the synthetic covariance stack exactly --- without rerunning the
-Python protocol driver or accessing any private intermediate state.
-The manifest is the contract; the seeds are the keys.
-
-The `read_calibration_manifest()` and `replay_from_manifest()`
-functions are the R-side analogues of
-`scripts/protocol/manifest.py` and
-`scripts/protocol/run_fidelity.py::_regenerate_synthetic`. Together
-they let an R user reproduce the per-cell synthetic stack and rerun
-the fidelity audit without leaving R.
+R can read the same CSV and select the recorded trials. R and Python
+use different random number generators, so a shared seed can produce
+different synthetic covariances. This example checks whether replay in
+R matches a direct R call with the same inputs and parameters.
 
 ## Demo manifest shipped with the package
 
@@ -106,13 +96,11 @@ R0 returns an empty stack by design (real-only baseline; no synthetic
 covariances are generated). The other four methods return
 `8 anchors x 3 augmentations = 24` synthetic covariances each.
 
-## Verify byte-equivalent reproducibility
+## Compare replay with a direct R call
 
-A single seed-driven call to `augment_cov_geodesic_mixup()` directly
-should produce a synthetic stack identical to the manifest-driven
-replay --- because the manifest replay forwards the same seed to the
-same routine. This is the integration test we report in Section 6 of
-the manuscript.
+For G2, the manifest specifies seed 1004. We use that seed, the same
+ordered anchors, and the same augmentation settings in a direct call
+to `augment_cov_geodesic_mixup()`.
 
 ```{r byte-equiv}
 direct_g2 <- augment_cov_geodesic_mixup(
@@ -130,8 +118,7 @@ max_abs_diff <- max(mapply(function(A, B) max(abs(A - B)),
 max_abs_diff
 ```
 
-The maximum absolute difference should be exactly 0 --- not merely
-floating-point close. Equivalent guarantees hold for E0, G0, and G1.
+The maximum absolute difference should be zero for these two R calls.
 
 ## Run the fidelity audit on the replayed stacks
 
@@ -157,9 +144,9 @@ audit_table <- t(sapply(replays, audit_replays))
 round(audit_table, 4)
 ```
 
-The ranking matches `vignette("covariance-audit")`, but every number
-here was reproduced from a CSV file plus a seed --- the kind of audit
-trail a reviewer can verify without trusting the original run.
+As in `vignette("covariance-audit")`, the `LE` and `AI` columns use
+the mean of all eight anchors as the reference. The `anchor` column
+measures the average distance to each sample's own anchor.
 
 ## Using a manifest from your own protocol run
 
@@ -179,9 +166,11 @@ You will then need:
   internally).
 - `source_labels`: integer labels matching `source_cov_list`.
 
-`replay_from_manifest()` validates that each cell contains exactly one
-row per class; if a cell is missing or malformed it stops with an
-explicit message rather than silently producing the wrong stack.
+Select one method and one calibration draw. Check that each expected
+class has one successful row, the trial IDs match the source labels,
+and the rows agree on the method seed and augmentation ratio. Pass the
+recorded number of synthetic samples per anchor as `ratio_per_anchor`
+and supply the original method settings.
 
 ## Note on A0 (alignment)
 
@@ -193,6 +182,5 @@ when reproducing A0 results.
 
 ## Reference
 
-Shen, Y., & Degras, D. (2026). *Covariance Geometry as a Safety
-Constraint for Cross-Session BCI Augmentation: A Multi-Dataset
-Non-Inferiority and Fidelity Audit.*
+Shen, Y. (2026). Covariance-Aware Augmentation for Cross-Session BCI: A Multi-Dataset Evaluation.
+*Symmetry, 18*(12), 1952. [https://doi.org/10.3390/sym18121952](https://doi.org/10.3390/sym18121952)
