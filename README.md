@@ -22,9 +22,10 @@ TensorEEG is an R package that does two things end-to-end:
    (E0 / G0 / G1 / G2 / A0), a six-metric covariance fidelity audit,
    and manifest-based replay for cross-language reproducibility.
 
-It is the reference R implementation for Shen & Degras (2026),
-*Covariance Geometry as a Safety Constraint for Cross-Session BCI
-Augmentation: A Multi-Dataset Non-Inferiority and Fidelity Audit.*
+TensorEEG is the companion R package for Yiming Shen's
+[Covariance-Aware Augmentation for Cross-Session BCI: A Multi-Dataset Evaluation](https://doi.org/10.3390/sym18121952),
+published in *Symmetry* in 2026. The study used separate Python scripts
+for the EEG and simulation experiments.
 
 ---
 
@@ -164,8 +165,8 @@ pipeline.
 
 ### Replay
 
-The covariance audit reported in Shen & Degras (2026) is run by a
-Python protocol driver (`scripts/protocol/`) that writes a
+The Python protocol driver for [Shen (2026)](https://doi.org/10.3390/sym18121952)
+in the study's code archive (`scripts/protocol/`) writes a
 `calibration_manifest.csv` recording, for every
 $(\text{dataset}, \text{subject}, \text{budget}, \text{resample}, \text{method}, \text{class})$
 cell, the source-trial ids, per-method seed, and augmentation ratio.
@@ -214,16 +215,20 @@ manifest replay.
 
 ## Citation
 
-If you use TensorEEG in published work, please cite both the paper
-and the software:
+If you use TensorEEG in published work, please cite the
+[article](https://doi.org/10.3390/sym18121952) and the software version you used.
 
 ```bibtex
-@article{ShenDegras2026,
-  author = {Shen, Yiming and Degras, David},
-  title  = {Covariance Geometry as a Safety Constraint for
-            Cross-Session BCI Augmentation: A Multi-Dataset
-            Non-Inferiority and Fidelity Audit},
-  year   = {2026}
+@article{Shen2026Covariance,
+  author  = {Shen, Yiming},
+  title   = {Covariance-Aware Augmentation for Cross-Session {BCI}: A Multi-Dataset Evaluation},
+  journal = {Symmetry},
+  year    = {2026},
+  volume  = {18},
+  number  = {12},
+  pages   = {1952},
+  doi     = {10.3390/sym18121952},
+  url     = {https://doi.org/10.3390/sym18121952}
 }
 
 @software{ShenTensorEEG2026,
@@ -239,6 +244,11 @@ and the software:
 ---
 
 ## References
+
+Shen, Y. (2026). Covariance-Aware Augmentation for Cross-Session BCI: A Multi-Dataset Evaluation.
+*Symmetry, 18*(12), 1952. [https://doi.org/10.3390/sym18121952](https://doi.org/10.3390/sym18121952)
+
+### Background
 
 1. Harshman, R. A. (1972). *PARAFAC2: Mathematical and technical
    notes*. UCLA Working Papers in Phonetics.
