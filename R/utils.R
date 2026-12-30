@@ -52,22 +52,21 @@ rbf_kernel <- function(x, y, sigma, standard_scale = TRUE) {
 #' Calculate Effective AC Power (High-Pass Filtered)
 #'
 #' @description
-#' Calculates the mean squared power of a signal matrix after removing low-frequency
-#' drifts and DC offsets. This metric is critical for the Closed-Loop SNR calibration
-#' system, ensuring that high-amplitude drifts do not skew the signal-to-noise ratio calculations.
+#' Measures the average power across time and channels after removing
+#' channel means and filtering slow drift.
 #'
 #' @details
-#' The function applies a 4th-order Butterworth high-pass filter with a cutoff
-#' frequency of 0.1 Hz using forward-backward filtering (\code{filtfilt}) to prevent
-#' phase distortion.
+#' Each channel is reflected at both ends. On this even extension,
+#' the frequency response of a fourth-order 0.1 Hz Butterworth high-pass
+#' filter is applied twice (forward and backward). Parseval's identity
+#' gives the mean squared amplitude without a minimum padding length.
+#' A single time point has zero AC power.
 #'
-#' @param X Numeric matrix (Time x Channels). The input EEG data trial.
-#' @param fs Numeric. The sampling frequency in Hz.
+#' @param X Numeric matrix (time x channels). The input EEG data trial.
+#' @param fs Numeric. Sampling frequency in Hz, greater than 0.2.
 #'
-#' @return A single numeric value representing the average AC power across all
-#'   channels and time points. Returns 0 if input contains NAs or Infinite values.
+#' @return Mean squared filtered amplitude. Returns 0 for non-finite input.
 #'
-#' @importFrom signal butter filtfilt
 #' @export
 calc_ac_power <- function(X, fs) {
   if(!is.matrix(X) || !is.numeric(X)) {
@@ -76,17 +75,17 @@ calc_ac_power <- function(X, fs) {
   if(nrow(X) < 1 || ncol(X) < 1) {
     stop("X must have at least one row and one column.")
   }
-  if(!is.numeric(fs) || length(fs) != 1L || !is.finite(fs) || fs <= 0) {
-    stop("fs must be a single positive finite number.")
+  if (!is.numeric(fs) || length(fs) != 1L || !is.finite(fs) || fs <= 0.2) {
+    stop("fs must exceed 0.2 Hz for a 0.1 Hz high-pass cutoff.")
   }
-  if(any(is.na(X)) || any(is.infinite(X))) return(0)
-  
-  # Fix B1: Use 0.1 Hz to capture drift AC components better
-  bf <- signal::butter(4, 0.1 / (fs/2), type = "high")
-  X_filt <- apply(X, 2, function(x) signal::filtfilt(bf, x))
-  
-  P_ac <- sum(X_filt^2) / length(X_filt)
-  
-  if(is.na(P_ac)) return(0)
-  return(P_ac)
+  n <- nrow(X)
+  if (n == 1L || any(!is.finite(X))) return(0)
+
+  X <- sweep(X, 2L, colMeans(X), "-")
+  # The even extension has zero Nyquist amplitude. Omit DC as well.
+  spectrum <- stats::mvfft(rbind(X, X[n:1L, , drop = FALSE]))[2:n, , drop = FALSE]
+  omega <- pi * seq_len(n - 1L) / (2 * n)
+  gain <- 1 / (1 + (tan(pi * 0.1 / fs) / tan(omega))^8)
+  # Positive and negative frequencies have equal power in the 2n-point FFT.
+  sum(Mod(spectrum * gain)^2) / (2 * n^2 * ncol(X))
 }

@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">TensorEEG</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -151,10 +151,10 @@ tolerance of 1.</p>
 <span><span class="co">#&gt; [1] 0.663709</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $achieved_distance_e0</span></span>
-<span><span class="co">#&gt; [1] 0.6134153</span></span>
+<span><span class="co">#&gt; [1] 0.6641665</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $rho</span></span>
-<span><span class="co">#&gt; [1] 0.9242233</span></span>
+<span><span class="co">#&gt; [1] 1.000689</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $tolerance</span></span>
 <span><span class="co">#&gt; [1] 0.1</span></span>
@@ -200,12 +200,12 @@ normalised log-Euclidean distance.</p>
 <span><span class="va">audit_table</span><span class="op">[</span>, <span class="op">-</span><span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">audit_table</span><span class="op">[</span>, <span class="op">-</span><span class="fl">1</span><span class="op">]</span>, <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="va">audit_table</span></span>
 <span><span class="co">#&gt;   method LE_distance AI_distance trace_ratio cond_ratio anchor_dist</span></span>
-<span><span class="co">#&gt; 1     E0      3.2454      3.2590      1.0142     0.9832      1.0733</span></span>
+<span><span class="co">#&gt; 1     E0      3.0744      3.0877      1.0004     0.9447      0.9089</span></span>
 <span><span class="co">#&gt; 2     G0      2.7885      2.8009      1.0343     0.9749      0.6466</span></span>
 <span><span class="co">#&gt; 3     G1      2.6490      2.6594      0.9806     1.0216      0.4096</span></span>
 <span><span class="co">#&gt; 4     G2      2.2675      2.2771      0.8552     0.9904      1.8453</span></span>
 <span><span class="co">#&gt;   LE_normalized</span></span>
-<span><span class="co">#&gt; 1        0.7082</span></span>
+<span><span class="co">#&gt; 1        0.6709</span></span>
 <span><span class="co">#&gt; 2        0.6085</span></span>
 <span><span class="co">#&gt; 3        0.5781</span></span>
 <span><span class="co">#&gt; 4        0.4948</span></span></code></pre></div>
@@ -237,12 +237,70 @@ is the channel count.</li>
 <p>Two methods can produce similar distances to the pooled mean while
 preserving different amounts of variation within each class.</p>
 </div>
+<div class="section level3">
+<h3 id="use-a-separate-reference-for-each-class">Use a separate reference for each class<a class="anchor" aria-label="anchor" href="#use-a-separate-reference-for-each-class"></a>
+</h3>
+<p>For a within-class comparison, compute the reference from the
+original anchors of each class. Keep the full anchor list so that each
+synthetic matrix still points to its original anchor. The last line
+gives equal weight to the two classes.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">class_distances</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">aug</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">labels</span><span class="op">)</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">cls</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">originals</span> <span class="op">&lt;-</span> <span class="va">example_anchors</span><span class="op">[</span><span class="va">labels</span> <span class="op">==</span> <span class="va">cls</span><span class="op">]</span></span>
+<span>    <span class="va">keep</span> <span class="op">&lt;-</span> <span class="va">aug</span><span class="op">$</span><span class="va">labels</span> <span class="op">==</span> <span class="va">cls</span></span>
+<span>    <span class="va">report</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/audit_covariance_fidelity.html">audit_covariance_fidelity</a></span><span class="op">(</span></span>
+<span>      <span class="va">example_anchors</span>, <span class="va">aug</span><span class="op">$</span><span class="va">cov</span><span class="op">[</span><span class="va">keep</span><span class="op">]</span>, <span class="va">aug</span><span class="op">$</span><span class="va">anchor</span><span class="op">[</span><span class="va">keep</span><span class="op">]</span>,</span>
+<span>      reference <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/funprog.html" class="external-link">Reduce</a></span><span class="op">(</span><span class="st">"+"</span>, <span class="va">originals</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">originals</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
+<span>    <span class="va">report</span><span class="op">$</span><span class="va">normalized</span><span class="op">$</span><span class="va">log_euclidean</span></span>
+<span>  <span class="op">}</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">by_class</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">methods</span>, <span class="va">class_distances</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">by_class</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="co">#&gt;     E0     G0     G1     G2 </span></span>
+<span><span class="co">#&gt; 0.6188 0.5580 0.5214 0.4296</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="check-alignment-separately">Check alignment separately<a class="anchor" aria-label="anchor" href="#check-alignment-separately"></a>
+</h3>
+<p>A0 uses unlabeled target covariances. Here we multiply each
+covariance by four to model a doubling of every channel’s amplitude.
+Check the residuals of both mean estimates before interpreting the
+alignment.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">target</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">example_anchors</span>, <span class="kw">function</span><span class="op">(</span><span class="va">C</span><span class="op">)</span> <span class="fl">4</span> <span class="op">*</span> <span class="va">C</span><span class="op">)</span></span>
+<span><span class="va">aligned</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/augment_cov_alignment_riemannian.html">augment_cov_alignment_riemannian</a></span><span class="op">(</span><span class="va">example_anchors</span>, <span class="va">target</span><span class="op">)</span></span>
+<span><span class="va">aligned</span><span class="op">$</span><span class="va">diagnostic</span></span>
+<span><span class="co">#&gt; $source</span></span>
+<span><span class="co">#&gt; $source$iterations</span></span>
+<span><span class="co">#&gt; [1] 9</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $source$residual</span></span>
+<span><span class="co">#&gt; [1] 5.990493e-07</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $source$converged</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $target</span></span>
+<span><span class="co">#&gt; $target$iterations</span></span>
+<span><span class="co">#&gt; [1] 9</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $target$residual</span></span>
+<span><span class="co">#&gt; [1] 5.990493e-07</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $target$converged</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="va">aligned</span><span class="op">$</span><span class="va">diagnostic</span><span class="op">$</span><span class="va">source</span><span class="op">$</span><span class="va">converged</span>,</span>
+<span>          <span class="va">aligned</span><span class="op">$</span><span class="va">diagnostic</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span></span></code></pre></div>
+</div>
 </div>
 <div class="section level2">
 <h2 id="visualisation">Visualisation<a class="anchor" aria-label="anchor" href="#visualisation"></a>
 </h2>
 <p>The bars compare the four methods on the bundled example.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4.2</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">barplot</a></span><span class="op">(</span></span>
 <span>  <span class="va">audit_table</span><span class="op">$</span><span class="va">LE_normalized</span>,</span>
@@ -253,7 +311,7 @@ preserving different amounts of variation within each class.</p>
 <span>  border <span class="op">=</span> <span class="cn">NA</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><img src="covariance-audit_files/figure-html/plot-1.png" alt="For the eight example anchors, the normalised distance to the pooled mean decreases from E0 to G0, G1 and G2." width="576"></p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">

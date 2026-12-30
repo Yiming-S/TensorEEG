@@ -19,8 +19,7 @@
 #'     A "smooth" diagonal structure confirms that the Laplacian regularization successfully
 #'     simulated volume conduction (neighboring sensors are highly correlated).
 #'   \item \strong{SNR Audit (Bottom-Right):} Plots the "Realized Neural SNR" across all trials.
-#'     Verifies that the closed-loop gain control system successfully maintained the target SNR
-#'     (e.g., 5dB) despite random fluctuations in signal power.
+#'     The baseline SNR applies to class 0. Class 1 increases this value by about 5.46 dB.
 #' }
 #'
 #' @param sim_res List. The simulation object returned by \code{\link{sim_eeg_master}}, containing
@@ -146,7 +145,8 @@ validate_sim_eeg <- function(sim_res,
   if(!is.null(snr_values)) {
     if(is.null(snr_target_db)) snr_target_db <- stats::median(snr_values, na.rm = TRUE)
     y_lim <- range(c(snr_values, snr_target_db), na.rm = TRUE)
-    if(!all(is.finite(y_lim)) || diff(y_lim) < 1e-6) y_lim <- c(0, 10)
+    if(!all(is.finite(y_lim))) y_lim <- c(0, 10)
+    if(diff(y_lim) < 1e-6) y_lim <- y_lim + c(-1, 1)
     
     plot(snr_values, type='b', ylim=y_lim,
          main="SNR Audit", ylab="dB", xlab="Trial")

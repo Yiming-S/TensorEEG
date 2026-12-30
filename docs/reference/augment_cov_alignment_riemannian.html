@@ -25,7 +25,7 @@ of non-inferiority tests."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">TensorEEG</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -75,7 +75,9 @@ of non-inferiority tests.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">augment_cov_alignment_riemannian</span><span class="op">(</span></span>
 <span>  <span class="va">source_cov_list</span>,</span>
 <span>  <span class="va">target_cov_list</span>,</span>
-<span>  labels <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  max_iter <span class="op">=</span> <span class="fl">100L</span>,</span>
+<span>  tol <span class="op">=</span> <span class="fl">1e-06</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -95,11 +97,24 @@ of non-inferiority tests.</p>
 <dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>
 <dd><p>Optional vector of anchor labels (passed through).</p></dd>
 
+
+<dt id="arg-max-iter">max_iter<a class="anchor" aria-label="anchor" href="#arg-max-iter"></a></dt>
+<dd><p>Maximum number of accepted updates per mean.</p></dd>
+
+
+<dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
+<dd><p>Convergence threshold for the Frobenius norm of the mean
+log matrix after whitening by the current mean.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list with elements <code>cov</code> (aligned anchors),
-  <code>labels</code>, and <code>params</code>.</p>
+    <p>A list with elements <code>cov</code> (aligned anchors), <code>labels</code>,
+  <code>params</code>, and <code>diagnostic</code>. The <code>source</code> and
+  <code>target</code> entries in <code>diagnostic</code> each give the number of
+  accepted updates (<code>iterations</code>), the final <code>residual</code> and
+  the logical flag <code>converged</code>. If a mean misses the tolerance,
+  the function warns and uses the last accepted estimate.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

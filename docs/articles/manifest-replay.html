@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">TensorEEG</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -152,8 +152,8 @@ when it selects anchors from <code>source_cov_list</code>.</p>
 <span>                                     package <span class="op">=</span> <span class="st">"TensorEEG"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">example_anchors</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 8</span></span></code></pre></div>
-<p>We replay the cell for each method code, holding the anchors and
-labels constant:</p>
+<p>Replay each method on the same anchors and labels. The default reads
+<code>n_synthetic_per_anchor</code> from the manifest.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">methods_to_replay</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R0"</span>, <span class="st">"E0"</span>, <span class="st">"G0"</span>, <span class="st">"G1"</span>, <span class="st">"G2"</span><span class="op">)</span></span>
 <span></span>
@@ -163,7 +163,6 @@ labels constant:</p>
 <span>    manifest_group  <span class="op">=</span> <span class="va">group</span>,</span>
 <span>    source_cov_list <span class="op">=</span> <span class="va">example_anchors</span>,</span>
 <span>    source_labels   <span class="op">=</span> <span class="va">anchor_labels</span>,</span>
-<span>    ratio_per_anchor <span class="op">=</span> <span class="fl">3L</span>,</span>
 <span>    g0_sigma <span class="op">=</span> <span class="fl">0.15</span>,</span>
 <span>    g1_sigma <span class="op">=</span> <span class="fl">0.15</span>,</span>
 <span>    g2_beta_alpha <span class="op">=</span> <span class="fl">1.0</span></span>
@@ -174,10 +173,11 @@ labels constant:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">replays</span>, <span class="kw">function</span><span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">r</span><span class="op">$</span><span class="va">cov</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R0 E0 G0 G1 G2 </span></span>
 <span><span class="co">#&gt;  0 24 24 24 24</span></span></code></pre></div>
-<p>R0 returns an empty stack by design (real-only baseline; no synthetic
-covariances are generated). The other four methods return
-<code>8 anchors x 3 augmentations = 24</code> synthetic covariances
-each.</p>
+<p>R0 uses real trials only and returns an empty synthetic stack. The
+other four methods return <code>8 anchors x 3 augmentations = 24</code>
+synthetic covariances each. A positive <code>ratio_per_anchor</code>
+overrides the recorded count for a new run. R0 always returns zero
+synthetic covariances.</p>
 </div>
 <div class="section level2">
 <h2 id="compare-replay-with-a-direct-r-call">Compare replay with a direct R call<a class="anchor" aria-label="anchor" href="#compare-replay-with-a-direct-r-call"></a>
@@ -214,7 +214,7 @@ the replayed synthetics:</p>
 <span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>LE <span class="op">=</span> <span class="cn">NA_real_</span>, AI <span class="op">=</span> <span class="cn">NA_real_</span>, anchor <span class="op">=</span> <span class="cn">NA_real_</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
 <span>  <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/audit_covariance_fidelity.html">audit_covariance_fidelity</a></span><span class="op">(</span></span>
-<span>    anchors    <span class="op">=</span> <span class="va">example_anchors</span>,</span>
+<span>    anchors    <span class="op">=</span> <span class="va">rep_list</span><span class="op">$</span><span class="va">anchors_used</span>,</span>
 <span>    synthetic  <span class="op">=</span> <span class="va">rep_list</span><span class="op">$</span><span class="va">cov</span>,</span>
 <span>    anchor_idx <span class="op">=</span> <span class="va">rep_list</span><span class="op">$</span><span class="va">anchor</span></span>
 <span>  <span class="op">)</span></span>
@@ -227,7 +227,7 @@ the replayed synthetics:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">audit_table</span>, <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        LE     AI anchor</span></span>
 <span><span class="co">#&gt; R0     NA     NA     NA</span></span>
-<span><span class="co">#&gt; E0 3.2454 3.2590 1.0733</span></span>
+<span><span class="co">#&gt; E0 3.0744 3.0877 0.9089</span></span>
 <span><span class="co">#&gt; G0 2.7885 2.8009 0.6466</span></span>
 <span><span class="co">#&gt; G1 2.6490 2.6594 0.4096</span></span>
 <span><span class="co">#&gt; G2 2.2675 2.2771 1.8453</span></span></code></pre></div>
@@ -256,21 +256,29 @@ internally).</li>
 <code>source_labels</code>: integer labels matching
 <code>source_cov_list</code>.</li>
 </ul>
-<p>Select one method and one calibration draw. Check that each expected
-class has one successful row, the trial IDs match the source labels, and
-the rows agree on the method seed and augmentation ratio. Pass the
-recorded number of synthetic samples per anchor as
-<code>ratio_per_anchor</code> and supply the original method
-settings.</p>
+<p>Select one method and one calibration draw. Include one row for each
+expected class. Replay checks that each row has
+<code>status = "ok"</code> and that the rows agree on both seeds and the
+augmentation ratio. Trial IDs must be distinct, match the source labels
+and fill the recorded class budget. Supply the original perturbation
+scale or mixup parameter.</p>
+<p>The protocol writes 64-bit seeds. R keeps large seeds as decimal text
+to preserve every digit and uses the remainder modulo
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>2</mn><mn>31</mn></msup><annotation encoding="application/x-tex">2^{31}</annotation></semantics></math>
+for <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code>. The original value is in
+<code>params$method_seed</code> and the seed used for augmentation is in
+<code>params$seed</code>. Different original seeds can have the same
+remainder.</p>
+<p>Replay checks the package implementation. The paper’s E0 script also
+used the companion G0 row’s seed to calculate the reference distance.
+This package uses the E0 seed for the whole call.</p>
 </div>
 <div class="section level2">
 <h2 id="note-on-a0-alignment">Note on A0 (alignment)<a class="anchor" aria-label="anchor" href="#note-on-a0-alignment"></a>
 </h2>
-<p>A0 is intentionally <strong>not</strong> replayable from a manifest
-alone, because Riemannian alignment is transductive — it requires the
-unlabeled target-session covariance stack at fit time, not just a seed.
-Use <code><a href="../reference/augment_cov_alignment_riemannian.html">augment_cov_alignment_riemannian()</a></code> directly with the
-target stack when reproducing A0 results.</p>
+<p>A0 requires the unlabeled target-session covariances. Pass them to
+<code><a href="../reference/augment_cov_alignment_riemannian.html">augment_cov_alignment_riemannian()</a></code> along with the source
+stack.</p>
 </div>
 <div class="section level2">
 <h2 id="reference">Reference<a class="anchor" aria-label="anchor" href="#reference"></a>

@@ -5,7 +5,7 @@ articles:
   covariance-audit: covariance-audit.html
   manifest-replay: manifest-replay.html
   tensoreeg-validation: tensoreeg-validation.html
-last_built: 2026-12-30T05:13Z
+last_built: 2026-12-30T05:33Z
 urls:
   reference: https://yiming-s.github.io/TensorEEG/reference
   article: https://yiming-s.github.io/TensorEEG/articles

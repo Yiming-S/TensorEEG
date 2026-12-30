@@ -5,7 +5,7 @@ Spatial Geometry: Generates sensor positions and a Laplacian-smoothed mixing mat
 Manifold Dynamics: Computes trial-specific rotation matrices to simulate non-stationarity.
 Source Activity: Generates task-related ERPs (Gabor) and background oscillations (VAR2).
 Artifact Injection: Adds EOG, EMG, and Drift noise with precise SNR control.
-Closed-Loop SNR: Automatically adjusts component amplitudes to meet target dB levels.
+Closed-Loop SNR: Calibrates gains before applying the class effects.
 
 "><meta property="og:description" content="Orchestrates the entire simulation pipeline to generate a single session of EEG data.
 This function integrates:
@@ -13,7 +13,7 @@ Spatial Geometry: Generates sensor positions and a Laplacian-smoothed mixing mat
 Manifold Dynamics: Computes trial-specific rotation matrices to simulate non-stationarity.
 Source Activity: Generates task-related ERPs (Gabor) and background oscillations (VAR2).
 Artifact Injection: Adds EOG, EMG, and Drift noise with precise SNR control.
-Closed-Loop SNR: Automatically adjusts component amplitudes to meet target dB levels.
+Closed-Loop SNR: Calibrates gains before applying the class effects.
 
 "></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -23,7 +23,7 @@ Closed-Loop SNR: Automatically adjusts component amplitudes to meet target dB le
 
     <a class="navbar-brand me-2" href="../index.html">TensorEEG</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,7 +61,7 @@ This function integrates:</p><ol><li><p><strong>Spatial Geometry:</strong> Gener
 <li><p><strong>Manifold Dynamics:</strong> Computes trial-specific rotation matrices to simulate non-stationarity.</p></li>
 <li><p><strong>Source Activity:</strong> Generates task-related ERPs (Gabor) and background oscillations (VAR2).</p></li>
 <li><p><strong>Artifact Injection:</strong> Adds EOG, EMG, and Drift noise with precise SNR control.</p></li>
-<li><p><strong>Closed-Loop SNR:</strong> Automatically adjusts component amplitudes to meet target dB levels.</p></li>
+<li><p><strong>Closed-Loop SNR:</strong> Calibrates gains before applying the class effects.</p></li>
 </ol></div>
 
     <div class="section level2">
@@ -103,25 +103,25 @@ This function integrates:</p><ol><li><p><strong>Spatial Geometry:</strong> Gener
 
 
 <dt id="arg-fs">fs<a class="anchor" aria-label="anchor" href="#arg-fs"></a></dt>
-<dd><p>Numeric. Sampling frequency in Hz.</p></dd>
+<dd><p>Numeric. Sampling frequency in Hz, greater than 40 for the EMG filter.</p></dd>
 
 
 <dt id="arg-snr-neural-db">snr_neural_db<a class="anchor" aria-label="anchor" href="#arg-snr-neural-db"></a></dt>
-<dd><p>Numeric. Target SNR (dB) for the Neural signal relative to the Background brain activity.</p></dd>
+<dd><p>Numeric. Class 0 task-to-background SNR in dB.</p></dd>
 
 
 <dt id="arg-snr-artifact-db">snr_artifact_db<a class="anchor" aria-label="anchor" href="#arg-snr-artifact-db"></a></dt>
-<dd><p>Numeric. Target SNR (dB) for the Total Neural signal relative to Fast Artifacts (EOG/EMG).</p></dd>
+<dd><p>Numeric. Class 0 neural-to-fast-artifact SNR in dB
+for trials with fast artifacts.</p></dd>
 
 
 <dt id="arg-drift-power-ratio">drift_power_ratio<a class="anchor" aria-label="anchor" href="#arg-drift-power-ratio"></a></dt>
-<dd><p>Numeric. The ratio of Drift power relative to Neural power.
-A value of 0.5 means drift power is half the neural power (in the AC band).</p></dd>
+<dd><p>Numeric. Drift power divided by class 0 neural power.</p></dd>
 
 
 <dt id="arg-target-freqs">target_freqs<a class="anchor" aria-label="anchor" href="#arg-target-freqs"></a></dt>
 <dd><p>Numeric vector (optional). Specific peak frequencies for the VAR(2) background sources.
-If NULL, frequencies are randomly drawn from 8-20 Hz.</p></dd>
+If NULL, the default 8-20 Hz range is clipped below Nyquist as needed.</p></dd>
 
 
 <dt id="arg-class-labels">class_labels<a class="anchor" aria-label="anchor" href="#arg-class-labels"></a></dt>
@@ -146,7 +146,11 @@ If NULL, defaults to alternating 0/1.</p></dd>
 <dd><p>List. Contains sensor coordinates and the base mixing matrix.</p></dd>
 
   <dt><code>audit</code></dt>
-<dd><p>Data frame. Trial-by-trial log of class labels and realized SNR values.</p></dd>
+<dd><p>Data frame. Each row gives the trial, class, realized AC
+    powers (<code>Task_Power</code>, <code>Background_Power</code>, <code>Neural_Power</code>,
+    <code>Fast_Artifact_Power</code>, <code>Drift_Power</code>) and the task-to-background
+    and neural-to-fast-artifact SNRs in dB (<code>Realized_SNR_Neural</code>,
+    <code>Realized_SNR_Artifact</code>). Undefined ratios are <code>NA</code>.</p></dd>
 
   <dt><code>labels</code></dt>
 <dd><p>Integer vector. The class labels used for generation.</p></dd>
@@ -161,8 +165,11 @@ If NULL, defaults to alternating 0/1.</p></dd>
     <p>The simulation implements a class-dependent logic:</p><ul><li><p><strong>Class 1:</strong> Characterized by stronger task activation (amplitude 1.5x) and
     weaker background activity (amplitude 0.8x), simulating Event-Related Desynchronization (ERD) or strong ERPs.</p></li>
 <li><p><strong>Class 0:</strong> Baseline task activation (amplitude 1.0x) and normal background (1.0x).</p></li>
-</ul><p>The Signal-to-Noise Ratio (SNR) is calibrated using "Effective AC Power" (High-Pass &gt; 0.1Hz)
-to ensure that high-amplitude low-frequency drifts do not bias the mixing ratios.</p>
+</ul><p>The simulator calibrates each trial using its class 0 components.
+It then applies the class gains to task and background alone. For
+identical random draws, both classes have the same artifacts. Class 1
+increases the task-to-background SNR by <code>20 * log10(1.5 / 0.8)</code>
+(about 5.46 dB). All powers use <code><a href="calc_ac_power.html">calc_ac_power</a></code>.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

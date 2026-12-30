@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">TensorEEG</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -111,26 +111,61 @@ scripts.</p>
 <span><span class="co">#&gt;   trial 10/10</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">sim_result</span>, max.level <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt; List of 5</span></span>
-<span><span class="co">#&gt;  $ data    : num [1:500, 1:64, 1:10] -8.21e-04 -3.00e-03 -2.66e-03 -4.83e-05 6.37e-03 ...</span></span>
+<span><span class="co">#&gt;  $ data    : num [1:500, 1:64, 1:10] -0.00283 -0.00361 -0.00323 -0.00185 0.00162 ...</span></span>
 <span><span class="co">#&gt;  $ geometry:List of 4</span></span>
 <span><span class="co">#&gt;   ..$ coords_sens: num [1:64, 1:3] 0.4039 0.2574 0.0838 -0.339 -0.7552 ...</span></span>
 <span><span class="co">#&gt;   .. ..- attr(*, "dimnames")=List of 2</span></span>
 <span><span class="co">#&gt;   ..$ coords_src : num [1:10, 1:3] 0.525 -0.033 -0.226 0.102 -0.663 ...</span></span>
 <span><span class="co">#&gt;   ..$ A_base     : num [1:64, 1:10] 0.000335 0.000811 0.028921 0.000164 0.000016 ...</span></span>
 <span><span class="co">#&gt;   ..$ L_sym      : num [1:64, 1:64] 1 -0.223 0 0 0 ...</span></span>
-<span><span class="co">#&gt;  $ audit   :'data.frame':    10 obs. of  3 variables:</span></span>
-<span><span class="co">#&gt;   ..$ trial              : int [1:10] 1 2 3 4 5 6 7 8 9 10</span></span>
-<span><span class="co">#&gt;   ..$ class              : int [1:10] 0 1 0 1 0 1 0 1 0 1</span></span>
-<span><span class="co">#&gt;   ..$ Realized_SNR_Neural: num [1:10] 5 5 5 5 5 5 5 5 5 5</span></span>
+<span><span class="co">#&gt;  $ audit   :'data.frame':    10 obs. of  9 variables:</span></span>
+<span><span class="co">#&gt;   ..$ trial                : int [1:10] 1 2 3 4 5 6 7 8 9 10</span></span>
+<span><span class="co">#&gt;   ..$ class                : int [1:10] 0 1 0 1 0 1 0 1 0 1</span></span>
+<span><span class="co">#&gt;   ..$ Realized_SNR_Neural  : num [1:10] 5 10.5 5 10.5 5 ...</span></span>
+<span><span class="co">#&gt;   ..$ Task_Power           : num [1:10] 0.00123 0.00204 0.0011 0.003 0.00111 ...</span></span>
+<span><span class="co">#&gt;   ..$ Background_Power     : num [1:10] 0.00039 0.000184 0.000348 0.00027 0.000351 ...</span></span>
+<span><span class="co">#&gt;   ..$ Neural_Power         : num [1:10] 0.00159 0.00222 0.00142 0.00326 0.00147 ...</span></span>
+<span><span class="co">#&gt;   ..$ Fast_Artifact_Power  : num [1:10] 0.00159 0 0 0.00175 0 ...</span></span>
+<span><span class="co">#&gt;   ..$ Drift_Power          : num [1:10] 0.000796 0.000596 0.000711 0.000873 0.000737 ...</span></span>
+<span><span class="co">#&gt;   ..$ Realized_SNR_Artifact: num [1:10] -4.82e-16 NA NA 2.71 NA ...</span></span>
 <span><span class="co">#&gt;  $ labels  : int [1:10] 0 1 0 1 0 1 0 1 0 1</span></span>
-<span><span class="co">#&gt;  $ params  :List of 3</span></span>
-<span><span class="co">#&gt;   ..$ fs          : num 250</span></span>
-<span><span class="co">#&gt;   ..$ target_freqs: num [1:10] 10 12 10 10 20 20 22 20 10 20</span></span>
-<span><span class="co">#&gt;   ..$ seed        : NULL</span></span></code></pre></div>
+<span><span class="co">#&gt;  $ params  :List of 6</span></span>
+<span><span class="co">#&gt;   ..$ fs               : num 250</span></span>
+<span><span class="co">#&gt;   ..$ target_freqs     : num [1:10] 10 12 10 10 20 20 22 20 10 20</span></span>
+<span><span class="co">#&gt;   ..$ seed             : NULL</span></span>
+<span><span class="co">#&gt;   ..$ snr_neural_db    : num 5</span></span>
+<span><span class="co">#&gt;   ..$ snr_artifact_db  : num 0</span></span>
+<span><span class="co">#&gt;   ..$ drift_power_ratio: num 0.5</span></span></code></pre></div>
+<p>The simulator calibrates task and background power before applying
+the class gains. With a 5 dB baseline, class 1 has a task-to-background
+ratio of about 10.46 dB. Its task amplitude is 1.5 times the baseline
+and its background amplitude is 0.8 times the baseline. Artifact gains
+stay fixed for the same random draws. The 20 Hz muscle artifact filter
+requires a sampling rate above 40 Hz.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">audit</span> <span class="op">&lt;-</span> <span class="va">sim_result</span><span class="op">$</span><span class="va">audit</span></span>
+<span><span class="va">expected</span> <span class="op">&lt;-</span> <span class="va">sim_result</span><span class="op">$</span><span class="va">params</span><span class="op">$</span><span class="va">snr_neural_db</span> <span class="op">+</span> <span class="va">audit</span><span class="op">$</span><span class="va">class</span> <span class="op">*</span> <span class="fl">20</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10</a></span><span class="op">(</span><span class="fl">1.5</span> <span class="op">/</span> <span class="fl">0.8</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">audit</span><span class="op">$</span><span class="va">Realized_SNR_Neural</span>, <span class="va">expected</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">audit</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"class"</span>, <span class="st">"Task_Power"</span>, <span class="st">"Background_Power"</span>,</span>
+<span>               <span class="st">"Fast_Artifact_Power"</span>, <span class="st">"Drift_Power"</span>, <span class="st">"Realized_SNR_Neural"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   class  Task_Power Background_Power Fast_Artifact_Power  Drift_Power</span></span>
+<span><span class="co">#&gt; 1     0 0.001233536     0.0003900783          0.00159238 0.0007961898</span></span>
+<span><span class="co">#&gt; 2     1 0.002041150     0.0001835999          0.00000000 0.0005959462</span></span>
+<span><span class="co">#&gt; 3     0 0.001101729     0.0003483972          0.00000000 0.0007105952</span></span>
+<span><span class="co">#&gt; 4     1 0.003004038     0.0002702109          0.00174524 0.0008726199</span></span>
+<span><span class="co">#&gt; 5     0 0.001111112     0.0003513644          0.00000000 0.0007372259</span></span>
+<span><span class="co">#&gt; 6     1 0.002627789     0.0002363676          0.00000000 0.0007759375</span></span>
+<span><span class="co">#&gt;   Realized_SNR_Neural</span></span>
+<span><span class="co">#&gt; 1             5.00000</span></span>
+<span><span class="co">#&gt; 2            10.46003</span></span>
+<span><span class="co">#&gt; 3             5.00000</span></span>
+<span><span class="co">#&gt; 4            10.46003</span></span>
+<span><span class="co">#&gt; 5             5.00000</span></span>
+<span><span class="co">#&gt; 6            10.46003</span></span></code></pre></div>
 <p>We extract the first trial and apply a 1 Hz high-pass filter to
 remove slow drift. Slow drift is real but would mask the fine covariance
 structure we want to validate here.</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">X_raw</span> <span class="op">&lt;-</span> <span class="va">sim_result</span><span class="op">$</span><span class="va">data</span><span class="op">[</span>, , <span class="fl">1</span><span class="op">]</span></span>
 <span><span class="va">fs</span> <span class="op">&lt;-</span> <span class="va">sim_result</span><span class="op">$</span><span class="va">params</span><span class="op">$</span><span class="va">fs</span></span>
 <span><span class="va">bf_hp</span> <span class="op">&lt;-</span> <span class="fu">signal</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/signal/man/butter.html" class="external-link">butter</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">1</span> <span class="op">/</span> <span class="op">(</span><span class="va">fs</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span>, type <span class="op">=</span> <span class="st">"high"</span><span class="op">)</span></span>
@@ -143,13 +178,13 @@ structure we want to validate here.</p>
 </h2>
 <p>Objective: verify volume conduction effects and low-rank
 structure.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">S_cov</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov</a></span><span class="op">(</span><span class="va">X_neural</span><span class="op">)</span></span>
 <span><span class="va">eigen_S</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/eigen.html" class="external-link">eigen</a></span><span class="op">(</span><span class="va">S_cov</span>, only.values <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">values</span></span>
 <span><span class="va">eigen_norm</span> <span class="op">&lt;-</span> <span class="va">eigen_S</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">eigen_S</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">eigen_norm</span>, <span class="fl">12</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  [1] 0.3730 0.1297 0.1162 0.0860 0.0681 0.0489 0.0454 0.0382 0.0255 0.0213</span></span>
-<span><span class="co">#&gt; [11] 0.0098 0.0071</span></span></code></pre></div>
+<span><span class="co">#&gt;  [1] 0.3961 0.1367 0.1226 0.0888 0.0722 0.0493 0.0428 0.0276 0.0236 0.0112</span></span>
+<span><span class="co">#&gt; [11] 0.0091 0.0066</span></span></code></pre></div>
 <p>The first ten eigenvalues should dominate the spectrum, reflecting
 the ten latent sources used to generate the trial.</p>
 </div>
@@ -160,7 +195,7 @@ the ten latent sources used to generate the trial.</p>
 the temporal covariance over the first 0.8 s and the average ACF across
 sensors, looking for peaks at the lags corresponding to 10 Hz (100 ms)
 and 20 Hz (50 ms).</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">t_subset</span> <span class="op">&lt;-</span> <span class="fl">1</span><span class="op">:</span><span class="fl">200</span></span>
 <span><span class="va">X_sub</span> <span class="op">&lt;-</span> <span class="va">X_neural</span><span class="op">[</span><span class="va">t_subset</span>, <span class="op">]</span></span>
 <span><span class="va">X_sub</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep</a></span><span class="op">(</span><span class="va">X_sub</span>, <span class="fl">2</span>, <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">X_sub</span><span class="op">)</span>, <span class="st">"-"</span><span class="op">)</span></span>
@@ -176,7 +211,7 @@ and 20 Hz (50 ms).</p>
 <div class="section level2">
 <h2 id="visualisation-dashboard">Visualisation dashboard<a class="anchor" aria-label="anchor" href="#visualisation-dashboard"></a>
 </h2>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">3</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Plot 1: spatial covariance heatmap</span></span>
@@ -214,7 +249,7 @@ and 20 Hz (50 ms).</p>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/text.html" class="external-link">text</a></span><span class="op">(</span><span class="fl">50</span>,  <span class="fl">0.5</span>, <span class="st">"20 Hz"</span>,  col <span class="op">=</span> <span class="st">"red"</span>, pos <span class="op">=</span> <span class="fl">3</span>, cex <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/text.html" class="external-link">text</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">0.5</span>, <span class="st">"10 Hz"</span>,  col <span class="op">=</span> <span class="st">"red"</span>, pos <span class="op">=</span> <span class="fl">3</span>, cex <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span></code></pre></div>
 <p><img src="tensoreeg-validation_files/figure-html/dashboard-1.png" alt="Four panels show spatial covariance, the first 20 spatial eigenvalues, temporal covariance and the average autocorrelation with markers at 50 and 100 ms." width="768"></p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
 <div class="section level3">

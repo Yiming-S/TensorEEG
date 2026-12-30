@@ -58,6 +58,21 @@ sim_result <- sim_eeg_master(
 str(sim_result, max.level = 2)
 ```
 
+The simulator calibrates task and background power before applying
+the class gains. With a 5 dB baseline, class 1 has a task-to-background
+ratio of about 10.46 dB. Its task amplitude is 1.5 times the baseline
+and its background amplitude is 0.8 times the baseline. Artifact gains
+stay fixed for the same random draws. The 20 Hz muscle artifact filter
+requires a sampling rate above 40 Hz.
+
+```{r check-power}
+audit <- sim_result$audit
+expected <- sim_result$params$snr_neural_db + audit$class * 20 * log10(1.5 / 0.8)
+stopifnot(isTRUE(all.equal(audit$Realized_SNR_Neural, expected)))
+head(audit[, c("class", "Task_Power", "Background_Power",
+               "Fast_Artifact_Power", "Drift_Power", "Realized_SNR_Neural")])
+```
+
 We extract the first trial and apply a 1 Hz high-pass filter to remove
 slow drift. Slow drift is real but would mask the fine covariance
 structure we want to validate here.

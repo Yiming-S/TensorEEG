@@ -12,8 +12,9 @@
 #' the identity, and reporting both gives a multi-metric fidelity audit.
 #'
 #' @param C1,C2 Numeric SPD matrices of identical shape.
-#' @param eigenvalue_floor Positive scalar. Floor used when computing
-#'   the matrix inverse square root.
+#' @param eigenvalue_floor Relative lower bound in (0, 1] for the eigenvalues
+#'   of each matrix, expressed as a fraction of its largest eigenvalue.
+#'   Rescaling both inputs by the same factor leaves the distance unchanged.
 #' @return A non-negative scalar.
 #' @references
 #' Pennec, X., Fillard, P., Ayache, N. (2006). A Riemannian framework
@@ -23,13 +24,26 @@ cov_affine_invariant_distance <- function(C1, C2, eigenvalue_floor = 1e-12) {
   if (!is.matrix(C1) || !is.matrix(C2) || !all(dim(C1) == dim(C2))) {
     stop("C1 and C2 must be matrices of the same shape.")
   }
-  S <- 0.5 * (C1 + t(C1))
-  eig <- eigen(S, symmetric = TRUE)
-  vals <- pmax(eig$values, eigenvalue_floor)
-  inv_sqrt <- eig$vectors %*% diag(vals^(-0.5), nrow = length(vals)) %*%
-    t(eig$vectors)
-  middle <- inv_sqrt %*% (0.5 * (C2 + t(C2))) %*% inv_sqrt
-  sqrt(sum(.spd_logm(middle)^2))
+  if (!is.numeric(eigenvalue_floor) || length(eigenvalue_floor) != 1L ||
+      !is.finite(eigenvalue_floor) || eigenvalue_floor <= 0 || eigenvalue_floor > 1) {
+    stop("eigenvalue_floor must be a fraction in (0, 1].")
+  }
+  a <- eigen(0.5 * (C1 + t(C1)), symmetric = TRUE)
+  # An ill-conditioned change of basis can amplify roundoff even for a self-pair.
+  if (all(a$values > 0) && identical(C1, C2)) return(0)
+  b <- eigen(0.5 * (C2 + t(C2)), symmetric = TRUE)
+  if (any(a$values <= 0) || any(b$values <= 0)) {
+    stop("Both covariance matrices must be positive definite.")
+  }
+  # The squared singular values of the whitened factor are the generalized
+  # eigenvalues. Work on unit spectra to avoid squaring the condition number.
+  sa <- max(a$values)
+  sb <- max(b$values)
+  da <- sqrt(pmax(a$values / sa, eigenvalue_floor))
+  db <- sqrt(pmax(b$values / sb, eigenvalue_floor))
+  factor <- crossprod(a$vectors, b$vectors) * outer(1 / da, db)
+  log_eig <- 2 * log(svd(factor, nu = 0L, nv = 0L)$d) + (log(sb) - log(sa))
+  sqrt(sum(log_eig^2))
 }
 
 
@@ -54,7 +68,9 @@ cov_eigenvalue_correlation <- function(C1, C2) {
                    only.values = TRUE)$values, decreasing = TRUE)
   v2 <- sort(eigen(0.5 * (C2 + t(C2)), symmetric = TRUE,
                    only.values = TRUE)$values, decreasing = TRUE)
-  if (stats::sd(v1) == 0 || stats::sd(v2) == 0) return(NA_real_)
+  if (length(v1) < 2L || max(v1) == min(v1) || max(v2) == min(v2)) return(NA_real_)
+  v1 <- v1 / max(abs(v1))
+  v2 <- v2 / max(abs(v2))
   stats::cor(v1, v2)
 }
 
@@ -76,7 +92,9 @@ cov_trace_ratio <- function(C_aug, C_real) {
       !all(dim(C_aug) == dim(C_real))) {
     stop("C_aug and C_real must be matrices of the same shape.")
   }
-  sum(diag(C_aug)) / max(sum(diag(C_real)), 1e-12)
+  tr <- sum(diag(C_real))
+  if (!is.finite(tr) || tr <= 0) stop("C_real must have a positive finite trace.")
+  sum(diag(C_aug)) / tr
 }
 
 
@@ -98,17 +116,12 @@ cov_condition_ratio <- function(C_aug, C_real) {
       !all(dim(C_aug) == dim(C_real))) {
     stop("C_aug and C_real must be matrices of the same shape.")
   }
-  k_aug <- {
-    e <- eigen(0.5 * (C_aug + t(C_aug)), symmetric = TRUE,
-               only.values = TRUE)$values
-    max(e) / max(min(e), 1e-12)
+  condition <- function(C) {
+    e <- eigen(0.5 * (C + t(C)), symmetric = TRUE, only.values = TRUE)$values
+    if (min(e) <= 0) stop("Covariance matrices must be positive definite.")
+    max(e) / min(e)
   }
-  k_real <- {
-    e <- eigen(0.5 * (C_real + t(C_real)), symmetric = TRUE,
-               only.values = TRUE)$values
-    max(e) / max(min(e), 1e-12)
-  }
-  k_aug / max(k_real, 1e-12)
+  condition(C_aug) / condition(C_real)
 }
 
 
@@ -136,6 +149,11 @@ cov_anchor_perturbation_distance <- function(anchors, synthetic,
     stop("anchor_idx must have length equal to length(synthetic).")
   }
   if (length(synthetic) == 0L) return(NA_real_)
+  if (!is.numeric(anchor_idx) || !is.null(dim(anchor_idx)) ||
+      any(!is.finite(anchor_idx)) || any(anchor_idx != trunc(anchor_idx)) ||
+      any(anchor_idx < 1 | anchor_idx > length(anchors))) {
+    stop("anchor_idx must contain valid one-based integer indices into anchors.")
+  }
   anchor_log <- lapply(anchors, .spd_logm)
   d <- numeric(length(synthetic))
   for (k in seq_along(synthetic)) {
@@ -188,8 +206,8 @@ audit_covariance_fidelity <- function(anchors, synthetic, anchor_idx,
                 normalized = list()))
   }
   if (is.null(reference)) {
-    reference <- 0.5 * (Reduce("+", anchors) / length(anchors) +
-                          t(Reduce("+", anchors) / length(anchors)))
+    ref <- Reduce("+", anchors) / length(anchors)
+    reference <- 0.5 * (ref + t(ref))
   }
   syn_mean <- Reduce("+", synthetic) / length(synthetic)
   syn_mean <- 0.5 * (syn_mean + t(syn_mean))

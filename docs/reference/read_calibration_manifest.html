@@ -21,7 +21,7 @@ use with replay_from_manifest."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">TensorEEG</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,7 +81,9 @@ use with <code><a href="replay_from_manifest.html">replay_from_manifest</a></cod
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code>data.frame</code> with columns matching
   <code>scripts/protocol/manifest.py::CSV_COLUMNS</code>, including
-  <code>real_trial_ids</code> parsed as a list-column of integer vectors.</p>
+  <code>real_trial_ids</code> parsed as a list-column of integer vectors.
+  Seed columns containing values above the R integer limit remain
+  decimal strings to preserve all digits.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -23,7 +23,7 @@
 
     <a class="navbar-brand me-2" href="index.html">TensorEEG</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,7 +61,7 @@
 <p><strong>Physics-Constrained EEG Simulation and Covariance-Aware Augmentation</strong></p>
 <p align="center">
 <img src="reference/figures/cover.svg" alt="TensorEEG cover: Simulate, SPD covariance, augmentation footprint, fidelity audit" width="100%"></p>
-<p><a href="https://cran.r-project.org/" class="external-link"><img src="https://img.shields.io/badge/R-%E2%89%A53.5.0-blue" alt="R"></a> <a href="LICENSE.html"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a> <a href="https://doi.org/10.5281/zenodo.25779243" class="external-link"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25779243.svg" alt="Zenodo DOI"></a> <a href="https://github.com/Yiming-S/TensorEEG/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/Yiming-S/TensorEEG/actions/workflows/R-CMD-check.yaml/badge.svg?branch=main" alt="Tests"></a> <a href="https://github.com/Yiming-S/TensorEEG/blob/main/DESCRIPTION" class="external-link"><img src="https://img.shields.io/badge/version-0.10.0-orange" alt="Version"></a></p>
+<p><a href="https://cran.r-project.org/" class="external-link"><img src="https://img.shields.io/badge/R-%E2%89%A53.5.0-blue" alt="R"></a> <a href="LICENSE.html"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a> <a href="https://doi.org/10.5281/zenodo.25779243" class="external-link"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25779243.svg" alt="Zenodo DOI"></a> <a href="https://github.com/Yiming-S/TensorEEG/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/Yiming-S/TensorEEG/actions/workflows/R-CMD-check.yaml/badge.svg?branch=main" alt="Tests"></a> <a href="https://github.com/Yiming-S/TensorEEG/blob/main/DESCRIPTION" class="external-link"><img src="https://img.shields.io/badge/version-0.10.1-orange" alt="Version"></a></p>
 <p><a href="https://yiming-s.github.io/TensorEEG/">Documentation</a> · <a href="https://yiming-s.github.io/TensorEEG/reference/">Function reference</a> · <a href="https://yiming-s.github.io/TensorEEG/articles/">Tutorials</a> · <a href="https://yiming-s.github.io/TensorEEG-py/">Python package</a></p>
 <p>TensorEEG supports two workflows.</p>
 <ol style="list-style-type: decimal">
@@ -73,7 +73,13 @@
 <p>TensorEEG is the companion R package for Yiming Shen’s <a href="https://doi.org/10.3390/sym18121952" class="external-link">Covariance-Aware Augmentation for Cross-Session BCI: A Multi-Dataset Evaluation</a>, published in <em>Symmetry</em> in 2026. The study used separate Python scripts for the EEG and simulation experiments.</p>
 <hr>
 <div class="section level2">
-<h2 id="whats-new-in-0100">What’s new in 0.10.0<a class="anchor" aria-label="anchor" href="#whats-new-in-0100"></a>
+<h2 id="changes-in-0101">Changes in 0.10.1<a class="anchor" aria-label="anchor" href="#changes-in-0101"></a>
+</h2>
+<p>Recompute simulations and E0 samples when moving from 0.10.0. The simulator now preserves the class-specific task and background amplitudes. E0 returns the samples it calibrated. A0 reports convergence for each session, and G1 reuses one factorization per class. Covariance distances and ratios now handle small physical units. Replay checks the trial labels, counts, seeds and status before generating samples.</p>
+<p>Both packages now ship the same eight example matrices. The Python examples use the R reference data from this version onward. To reproduce a run, record the package version, language, input matrices, parameters and seed.</p>
+</div>
+<div class="section level2">
+<h2 id="features">Features<a class="anchor" aria-label="anchor" href="#features"></a>
 </h2>
 <table class="table">
 <colgroup>
@@ -111,7 +117,7 @@
 <td>
 <code><a href="reference/generate_drift_rotations.html">generate_drift_rotations()</a></code> with <code>process = "ou"</code> or <code>process = "fbm"</code>
 </td>
-<td>Mean-reverting OU/AR(1) drift (default) or long-memory fBm drift via Mandelbrot–van Ness kernel</td>
+<td>Mean-reverting OU/AR(1) drift (default) or fractional Brownian drift with stationary increments</td>
 </tr>
 <tr>
 <td><strong>G0 warning</strong></td>
@@ -135,7 +141,7 @@
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"remotes"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"remotes"</span><span class="op">)</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/remotes/man/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"Yiming-S/TensorEEG@v0.10.0"</span>, build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"Yiming-S/TensorEEG"</span>, build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>To get the vignettes locally you must pass <code>build_vignettes = TRUE</code>; otherwise <code>vignette(package = "TensorEEG")</code> will be empty.</p>
 <hr>
 </div>
@@ -167,7 +173,7 @@
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>E0 <span class="op">=</span> <span class="va">aug_e0</span>, G0 <span class="op">=</span> <span class="va">aug_g0</span>, G1 <span class="op">=</span> <span class="va">aug_g1</span>, G2 <span class="op">=</span> <span class="va">aug_g2</span><span class="op">)</span>, <span class="va">audit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     E0     G0     G1     G2</span></span>
-<span><span class="co">#&gt;  0.708  0.609  0.578  0.495</span></span></code></pre></div>
+<span><span class="co">#&gt;  0.671  0.609  0.578  0.495</span></span></code></pre></div>
 <p>Lower values indicate smaller distances to the mean of all eight anchors. The <a href="https://doi.org/10.3390/sym18121952" class="external-link">published study</a> also assessed class-specific references, held-out source trials and decoding accuracy.</p>
 <hr>
 </div>
@@ -183,13 +189,13 @@
 <p>This gives spatial coherence and rank deficiency that match real EEG.</p>
 <p><strong>Manifold drift.</strong> Trial-to-trial non-stationarity is modeled as a geodesic walk on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>O</mi><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">SO(n)</annotation></semantics></math>:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="bold-italic">𝑨</mi><mi>k</mi></msub><mo>=</mo><msub><mi mathvariant="bold-italic">𝑨</mi><mtext mathvariant="normal">base</mtext></msub><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>θ</mi><mi>k</mi></msub><msub><mi mathvariant="bold">𝛀</mi><mtext mathvariant="normal">base</mtext></msub><mo stretchy="false" form="postfix">)</mo><mo>,</mo></mrow><annotation encoding="application/x-tex">\mathbf{A}_k = \mathbf{A}_\text{base} \exp(\theta_k \mathbf{\Omega}_\text{base}),</annotation></semantics></math></p>
-<p>with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\theta_k</annotation></semantics></math> following an OU/AR(1) process. The output respects PARAFAC2 structure (shared eigenvalues, evolving eigenvectors). Set <code>process = "fbm"</code> in <code><a href="reference/generate_drift_rotations.html">generate_drift_rotations()</a></code> for long-memory drift via a Mandelbrot–van Ness kernel.</p>
-<p><strong>Closed-loop SNR.</strong> SNR is calibrated against an effective AC-power metric measured after a 4th-order Butterworth high-pass at 0.1 Hz, so slow drift cannot inflate apparent neural power.</p>
+<p>with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\theta_k</annotation></semantics></math> following an OU/AR(1) process. The output respects PARAFAC2 structure (shared eigenvalues, evolving eigenvectors). Set <code>process = "fbm"</code> in <code><a href="reference/generate_drift_rotations.html">generate_drift_rotations()</a></code> for fractional Brownian motion. At <code>hurst = 0.5</code> the angle follows ordinary Brownian motion.</p>
+<p><strong>Power calibration.</strong> The simulator removes each channel’s mean before measuring AC power. It calibrates task and background using class 0 as the baseline. In class 1, task amplitude increases by a factor of 1.5 and background amplitude falls to 0.8 of baseline. The default neural SNR is 5 dB in class 0 and about 10.46 dB in class 1. The class gains leave the artifacts unchanged. The 20 Hz EMG filter requires <code>fs &gt; 40</code> Hz.</p>
 </div>
 <div class="section level3">
 <h3 id="augment">Augment<a class="anchor" aria-label="anchor" href="#augment"></a>
 </h3>
-<p>Five covariance-level augmentation routines that share the same SPD-manifold definitions but differ in <em>where</em> they place synthetic samples:</p>
+<p>Four methods generate synthetic matrices. A0 aligns the original trials.</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -199,13 +205,13 @@
 <thead><tr>
 <th>Code</th>
 <th>Function</th>
-<th>Where it places synthetic samples</th>
+<th>Operation</th>
 </tr></thead>
 <tbody>
 <tr>
 <td><strong>E0</strong></td>
 <td><code><a href="reference/augment_cov_amplitude_matched_euclidean.html">augment_cov_amplitude_matched_euclidean()</a></code></td>
-<td>Off-manifold Euclidean perturbation, calibrated so the median anchor distance matches G0’s — the “fair” off-manifold control</td>
+<td>Add Euclidean noise and calibrate the median distance to the G0 target</td>
 </tr>
 <tr>
 <td><strong>G0</strong></td>
@@ -229,7 +235,7 @@
 </tr>
 </tbody>
 </table>
-<p>E0/G0/G1/G2 are non-transductive: they need only labeled source covariances and a seed. A0 is transductive and consumes the unlabeled target stack.</p>
+<p>E0 and G0 can use unlabeled source covariances. G1 and G2 require class labels. A0 also needs an unlabeled target session. Check the E0 diagnostic for the achieved ratio and the A0 diagnostics for both residuals. A warning indicates that a requested tolerance was missed.</p>
 </div>
 <div class="section level3">
 <h3 id="audit">Audit<a class="anchor" aria-label="anchor" href="#audit"></a>
@@ -255,7 +261,7 @@
 <h3 id="replay">Replay<a class="anchor" aria-label="anchor" href="#replay"></a>
 </h3>
 <p>The Python protocol driver for <a href="https://doi.org/10.3390/sym18121952" class="external-link">Shen (2026)</a> in the study’s code archive (<code>scripts/protocol/</code>) writes a <code>calibration_manifest.csv</code> recording, for every <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">dataset</mtext><mo>,</mo><mtext mathvariant="normal">subject</mtext><mo>,</mo><mtext mathvariant="normal">budget</mtext><mo>,</mo><mtext mathvariant="normal">resample</mtext><mo>,</mo><mtext mathvariant="normal">method</mtext><mo>,</mo><mtext mathvariant="normal">class</mtext><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\text{dataset}, \text{subject}, \text{budget}, \text{resample}, \text{method}, \text{class})</annotation></semantics></math> cell, the source-trial ids, per-method seed, and augmentation ratio.</p>
-<p><code><a href="reference/read_calibration_manifest.html">read_calibration_manifest()</a></code> parses the CSV. Pass one cell, the source covariances, labels and original augmentation settings to <code><a href="reference/replay_from_manifest.html">replay_from_manifest()</a></code>. The recorded seed reproduces a direct R call with the same inputs. Python uses a different random number generator.</p>
+<p><code><a href="reference/read_calibration_manifest.html">read_calibration_manifest()</a></code> parses the CSV. Pass one cell, the source covariances, labels and original augmentation settings to <code><a href="reference/replay_from_manifest.html">replay_from_manifest()</a></code>. The default ratio comes from the manifest. For method seeds above the R integer limit, the result records both the original seed and the seed used by R. Compare a direct R call using <code>params$seed</code>. Python uses a different random number generator.</p>
 <p>A0 is intentionally not replayable from manifest seeds alone (it needs the target session covariances), so it is documented as a supplement-only routine.</p>
 <hr>
 </div>
@@ -296,13 +302,14 @@
 </h2>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># from package root, with devtools installed:</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/devtools/man/test.html" class="external-link">test</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>The test suite contains 45 test blocks across 8 files, including end-to-end integration tests that exercise the full <code>sim_eeg_master() -&gt; tensor_to_cov() -&gt; augment_cov_*() -&gt; audit_covariance_fidelity()</code> pipeline and verify byte-equivalent manifest replay.</p>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/test.html" class="external-link">test</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p>The tests cover simulation, covariance conversion, all four augmentation methods, alignment, the six fidelity measures and seeded replay.</p>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
 </h2>
+<p>For the current 0.10.1 source, cite the published article and record your Git commit. The following software citation applies to the archived 0.10.0 release.</p>
 <blockquote>
 <p>Shen, Y. (2026). <em>TensorEEG</em> (v0.10.0) [Computer software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.25779244" class="external-link">https://doi.org/10.5281/zenodo.25779244</a></p>
 </blockquote>

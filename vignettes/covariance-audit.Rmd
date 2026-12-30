@@ -145,6 +145,43 @@ audit_table
 Two methods can produce similar distances to the pooled mean while
 preserving different amounts of variation within each class.
 
+### Use a separate reference for each class
+
+For a within-class comparison, compute the reference from the original
+anchors of each class. Keep the full anchor list so that each synthetic
+matrix still points to its original anchor. The last line gives equal
+weight to the two classes.
+
+```{r class-reference}
+class_distances <- function(aug) {
+  vapply(sort(unique(labels)), function(cls) {
+    originals <- example_anchors[labels == cls]
+    keep <- aug$labels == cls
+    report <- audit_covariance_fidelity(
+      example_anchors, aug$cov[keep], aug$anchor[keep],
+      reference = Reduce("+", originals) / length(originals)
+    )
+    report$normalized$log_euclidean
+  }, numeric(1))
+}
+by_class <- sapply(methods, class_distances)
+round(colMeans(by_class), 4)
+```
+
+### Check alignment separately
+
+A0 uses unlabeled target covariances. Here we multiply each covariance
+by four to model a doubling of every channel's amplitude. Check the
+residuals of both mean estimates before interpreting the alignment.
+
+```{r alignment}
+target <- lapply(example_anchors, function(C) 4 * C)
+aligned <- augment_cov_alignment_riemannian(example_anchors, target)
+aligned$diagnostic
+stopifnot(aligned$diagnostic$source$converged,
+          aligned$diagnostic$target$converged)
+```
+
 ## Visualisation
 
 The bars compare the four methods on the bundled example.

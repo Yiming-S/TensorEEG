@@ -13,6 +13,8 @@ read_calibration_manifest(path)
 A \code{data.frame} with columns matching
   \code{scripts/protocol/manifest.py::CSV_COLUMNS}, including
   \code{real_trial_ids} parsed as a list-column of integer vectors.
+  Seed columns containing values above the R integer limit remain
+  decimal strings to preserve all digits.
 }
 \description{
 Reads the calibration manifest from the Python protocol driver in

@@ -9,8 +9,9 @@ cov_affine_invariant_distance(C1, C2, eigenvalue_floor = 1e-12)
 \arguments{
 \item{C1, C2}{Numeric SPD matrices of identical shape.}
 
-\item{eigenvalue_floor}{Positive scalar. Floor used when computing
-the matrix inverse square root.}
+\item{eigenvalue_floor}{Relative lower bound in (0, 1] for the eigenvalues
+of each matrix, expressed as a fraction of its largest eigenvalue.
+Rescaling both inputs by the same factor leaves the distance unchanged.}
 }
 \value{
 A non-negative scalar.

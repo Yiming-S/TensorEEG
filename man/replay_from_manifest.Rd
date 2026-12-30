@@ -8,7 +8,7 @@ replay_from_manifest(
   manifest_group,
   source_cov_list,
   source_labels,
-  ratio_per_anchor = 3L,
+  ratio_per_anchor = NULL,
   g0_sigma = 0.15,
   g1_sigma = 0.15,
   g2_beta_alpha = 1
@@ -27,9 +27,9 @@ matrices, indexed by trial id. The function selects elements by
 \item{source_labels}{Vector of source-session labels of length
 \code{length(source_cov_list)}.}
 
-\item{ratio_per_anchor}{Augmentation ratio (\code{n_aug}) used in
-the original run. Defaults to 3. Supply this argument explicitly
-when the manifest records a different ratio.}
+\item{ratio_per_anchor}{By default, use \code{n_synthetic_per_anchor}
+from the manifest. A positive integer overrides the recorded ratio
+for a new run. R0 always returns zero synthetic samples.}
 
 \item{g0_sigma}{Tangent perturbation scale used by G0 (and as the
 amplitude-matching reference for E0). Default 0.15.}
@@ -42,6 +42,8 @@ amplitude-matching reference for E0). Default 0.15.}
 A list with elements \code{cov} (synthetic stack),
   \code{labels}, \code{anchor}, \code{anchors_used} (the source
   covariances actually consumed by this cell), and \code{params}.
+  \code{params$method_seed} records the original seed and
+  \code{params$seed} the seed used by R for synthetic samples.
 }
 \description{
 Reconstructs the synthetic covariance stack for one
@@ -61,9 +63,16 @@ appropriate augmentation routine
 \code{\link{augment_cov_amplitude_matched_euclidean}} for E0,
 \code{\link{augment_cov_empirical_tangent}} for G1, or
 \code{\link{augment_cov_geodesic_mixup}} for G2). R0 returns an
-empty stack and the anchors verbatim. A0 is intentionally not
-supported here because it is transductive and requires unlabeled
-target covariances rather than seeds.
+empty synthetic stack. A0 requires unlabeled target covariances.
+
+Each class must have one successful row (\code{status = "ok"}).
+Rows must agree on both seeds and the number of samples per anchor.
+Trial IDs are distinct zero-based indices. Each row must match the
+recorded trial count, class budget and source labels.
+
+A method seed above the R integer limit is reduced modulo \eqn{2^{31}}
+for \code{set.seed()}. Provide seeds above \eqn{2^{53}-1} as decimal
+text, as \code{read_calibration_manifest()} does.
 }
 \seealso{
 \code{\link{read_calibration_manifest}},

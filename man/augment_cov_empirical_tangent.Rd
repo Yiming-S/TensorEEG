@@ -38,7 +38,8 @@ Geometry-preserving augmentation that adds class-aware Gaussian
 perturbation in the log-Euclidean tangent space. For each class
 \eqn{c}, the empirical tangent covariance \eqn{\hat\Sigma_c} is
 estimated from the half-vectorised log-covariances of the same-class
-anchors via Ledoit--Wolf-style shrinkage; samples are drawn from
+anchors using fixed diagonal shrinkage. The covariance is factored
+once per class. Samples are drawn from
 \eqn{\mathcal{N}(\mathbf{0}, \hat\Sigma_c)} and added at scale
 \code{sigma}.
 }

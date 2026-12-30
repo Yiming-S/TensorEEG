@@ -95,7 +95,9 @@ sim_multirun_session <- function(n_runs = 3,
     # Extract data slices
     for(k in current_idx:end_idx) {
       # Extract matrix [Time x Channel]
-      final_x_list[[length(final_x_list) + 1]] <- giant_sim$data[,,k]
+      final_x_list[[length(final_x_list) + 1]] <- matrix(
+        giant_sim$data[, , k], nrow = dim(giant_sim$data)[1L]
+      )
     }
     
     # Extract labels

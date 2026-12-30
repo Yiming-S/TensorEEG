@@ -13,7 +13,7 @@ were correctly realized in the output."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">TensorEEG</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -123,8 +123,7 @@ If NULL, median realized SNR is used.</p></dd>
     A "smooth" diagonal structure confirms that the Laplacian regularization successfully
     simulated volume conduction (neighboring sensors are highly correlated).</p></li>
 <li><p><strong>SNR Audit (Bottom-Right):</strong> Plots the "Realized Neural SNR" across all trials.
-    Verifies that the closed-loop gain control system successfully maintained the target SNR
-    (e.g., 5dB) despite random fluctuations in signal power.</p></li>
+    The baseline SNR applies to class 0. Class 1 increases this value by about 5.46 dB.</p></li>
 </ol></div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -18,16 +18,17 @@
 
 set.seed(2026L)
 
-# Load the package source files directly so this script does not depend
-# on a previously installed TensorEEG version.
-pkg_root <- normalizePath(file.path(dirname(sys.frame(1)$ofile %||% "."), ".."),
-                          mustWork = FALSE)
-if (!dir.exists(file.path(pkg_root, "R"))) {
-  pkg_root <- normalizePath(".")
+# Rscript has no parent source() frame. Locate the checkout before writing.
+script <- grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)
+pkg_root <- if (length(script)) {
+  dirname(dirname(normalizePath(sub("^--file=", "", script[[1L]]))))
+} else {
+  getwd()
 }
-src_files <- list.files(file.path(pkg_root, "R"), pattern = "[.]R$",
-                        full.names = TRUE)
-for (f in src_files) source(f)
+description <- file.path(pkg_root, "DESCRIPTION")
+if (!file.exists(description) || read.dcf(description)[1L, "Package"] != "TensorEEG") {
+  stop("Run Rscript data-raw/generate_examples.R from the TensorEEG checkout.")
+}
 
 # ---------------------------------------------------------------------------
 # 1. SPD anchor stack: 8 anchors, p = 6 channels, two classes.

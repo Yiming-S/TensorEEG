@@ -7,7 +7,9 @@
 augment_cov_alignment_riemannian(
   source_cov_list,
   target_cov_list,
-  labels = NULL
+  labels = NULL,
+  max_iter = 100L,
+  tol = 1e-06
 )
 }
 \arguments{
@@ -17,10 +19,19 @@ augment_cov_alignment_riemannian(
 (\strong{unlabeled} target data; only their geometry is used).}
 
 \item{labels}{Optional vector of anchor labels (passed through).}
+
+\item{max_iter}{Maximum number of accepted updates per mean.}
+
+\item{tol}{Convergence threshold for the Frobenius norm of the mean
+log matrix after whitening by the current mean.}
 }
 \value{
-A list with elements \code{cov} (aligned anchors),
-  \code{labels}, and \code{params}.
+A list with elements \code{cov} (aligned anchors), \code{labels},
+  \code{params}, and \code{diagnostic}. The \code{source} and
+  \code{target} entries in \code{diagnostic} each give the number of
+  accepted updates (\code{iterations}), the final \code{residual} and
+  the logical flag \code{converged}. If a mean misses the tolerance,
+  the function warns and uses the last accepted estimate.
 }
 \description{
 Transductive alignment baseline. Whitens the source-session anchor

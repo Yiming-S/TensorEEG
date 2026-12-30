@@ -59,7 +59,6 @@ The function produces four key validation plots:
     A "smooth" diagonal structure confirms that the Laplacian regularization successfully
     simulated volume conduction (neighboring sensors are highly correlated).
   \item \strong{SNR Audit (Bottom-Right):} Plots the "Realized Neural SNR" across all trials.
-    Verifies that the closed-loop gain control system successfully maintained the target SNR
-    (e.g., 5dB) despite random fluctuations in signal power.
+    The baseline SNR applies to class 0. Class 1 increases this value by about 5.46 dB.
 }
 }

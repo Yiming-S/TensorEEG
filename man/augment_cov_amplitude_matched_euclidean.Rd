@@ -10,7 +10,7 @@ augment_cov_amplitude_matched_euclidean(
   g0_sigma = 0.1,
   labels = NULL,
   seed = NULL,
-  eigenvalue_floor = 1e-06,
+  eigenvalue_floor = NULL,
   tolerance_relative = 0.1
 )
 }
@@ -27,8 +27,10 @@ matching target for E0 (default 0.10, paired with the default of
 
 \item{seed}{Optional integer RNG seed for reproducibility.}
 
-\item{eigenvalue_floor}{Positive scalar floor used by the SPD
-projection.}
+\item{eigenvalue_floor}{Positive absolute eigenvalue floor for projection.
+By default, use one millionth of the median per-anchor mean variance,
+capped at half the smallest anchor eigenvalue. Projection also protects
+against floating-point roundoff at the scale of each matrix.}
 
 \item{tolerance_relative}{Relative tolerance for the amplitude match
 (target \eqn{|\rho - 1| \le} this; default 0.10).}
@@ -45,25 +47,16 @@ matrices in the ambient Euclidean space and projects back to the SPD
 cone. The Gaussian noise scale \eqn{\sigma_E} is calibrated so that
 the median anchor-to-augmented log-Euclidean distance matches that
 of \code{\link{augment_cov_riemannian}} (G0) at a reference \code{sigma}.
-This removes the ``unfair magnitude'' critique that an uncalibrated
-Euclidean baseline would otherwise invite. Synthetic covariances
-inherit anchor labels with no synthetic label perturbation.
+Synthetic covariances inherit their anchor labels.
 }
 \details{
-For each anchor \eqn{\mathbf{C}_i \in \mathcal{S}_{++}^{C}}:
-\enumerate{
-  \item Compute the target median log-Euclidean distance from the
-        G0 generator at \code{g0_sigma}.
-  \item Search a single scalar \eqn{\sigma_E} on a log-spaced grid
-        (default 41 points spanning \eqn{[10^{-3}, 10^{2}]}) so
-        that \eqn{\mathrm{median}(d_{\mathrm{LE}}(\mathbf{C}_i,
-        \tilde{\mathbf{C}}_{ij}))} matches the G0 target.
-  \item Final E0 stack: sample symmetric Gaussian noise
-        \eqn{\mathbf{H}_{ik} = (\mathbf{N}_{ik} + \mathbf{N}_{ik}^{\top})/2},
-        \eqn{\mathbf{N}_{ik}\sim\mathcal{N}(0,\sigma_E^2 \mathbf{I})},
-        add to \eqn{\mathbf{C}_i}, and project back to the SPD cone
-        by clipping eigenvalues at \code{eigenvalue_floor}.
-}
+E0 draws symmetric Gaussian noise once per replicate. It scales the same
+draws throughout the search, projects each perturbed matrix onto the SPD
+cone, and measures the median log-Euclidean distance to the anchors.
+Starting from the median minimum anchor eigenvalue times \code{g0_sigma},
+the search doubles the noise scale to bracket the target and then bisects
+the interval. It returns the closest evaluated stack and warns if the
+achieved distance exceeds the requested relative tolerance.
 }
 \seealso{
 \code{\link{augment_cov_riemannian}}.

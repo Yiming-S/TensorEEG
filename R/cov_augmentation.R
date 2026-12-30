@@ -293,8 +293,11 @@ augment_cov_riemannian <- function(cov_list, n_aug = 5L, sigma = 0.10,
 .spd_project <- function(M, floor = 1e-6) {
   S <- 0.5 * (M + t(M))
   eig <- eigen(S, symmetric = TRUE)
-  vals <- pmax(eig$values, floor)
-  eig$vectors %*% diag(vals, nrow = length(vals)) %*% t(eig$vectors)
+  # Keep the clipped spectrum resolvable at the magnitude of the input.
+  roundoff <- .Machine$double.eps * nrow(S) * max(abs(eig$values))
+  vals <- pmax(eig$values, floor, roundoff)
+  projected <- eig$vectors %*% diag(vals, nrow = length(vals)) %*% t(eig$vectors)
+  0.5 * (projected + t(projected))
 }
 
 
@@ -340,25 +343,16 @@ augment_cov_riemannian <- function(cov_list, n_aug = 5L, sigma = 0.10,
 #' cone. The Gaussian noise scale \eqn{\sigma_E} is calibrated so that
 #' the median anchor-to-augmented log-Euclidean distance matches that
 #' of \code{\link{augment_cov_riemannian}} (G0) at a reference \code{sigma}.
-#' This removes the ``unfair magnitude'' critique that an uncalibrated
-#' Euclidean baseline would otherwise invite. Synthetic covariances
-#' inherit anchor labels with no synthetic label perturbation.
+#' Synthetic covariances inherit their anchor labels.
 #'
 #' @details
-#' For each anchor \eqn{\mathbf{C}_i \in \mathcal{S}_{++}^{C}}:
-#' \enumerate{
-#'   \item Compute the target median log-Euclidean distance from the
-#'         G0 generator at \code{g0_sigma}.
-#'   \item Search a single scalar \eqn{\sigma_E} on a log-spaced grid
-#'         (default 41 points spanning \eqn{[10^{-3}, 10^{2}]}) so
-#'         that \eqn{\mathrm{median}(d_{\mathrm{LE}}(\mathbf{C}_i,
-#'         \tilde{\mathbf{C}}_{ij}))} matches the G0 target.
-#'   \item Final E0 stack: sample symmetric Gaussian noise
-#'         \eqn{\mathbf{H}_{ik} = (\mathbf{N}_{ik} + \mathbf{N}_{ik}^{\top})/2},
-#'         \eqn{\mathbf{N}_{ik}\sim\mathcal{N}(0,\sigma_E^2 \mathbf{I})},
-#'         add to \eqn{\mathbf{C}_i}, and project back to the SPD cone
-#'         by clipping eigenvalues at \code{eigenvalue_floor}.
-#' }
+#' E0 draws symmetric Gaussian noise once per replicate. It scales the same
+#' draws throughout the search, projects each perturbed matrix onto the SPD
+#' cone, and measures the median log-Euclidean distance to the anchors.
+#' Starting from the median minimum anchor eigenvalue times \code{g0_sigma},
+#' the search doubles the noise scale to bracket the target and then bisects
+#' the interval. It returns the closest evaluated stack and warns if the
+#' achieved distance exceeds the requested relative tolerance.
 #'
 #' @param cov_list List of SPD anchor covariance matrices.
 #' @param n_aug Integer. Number of synthetic replicates per anchor.
@@ -367,8 +361,10 @@ augment_cov_riemannian <- function(cov_list, n_aug = 5L, sigma = 0.10,
 #'   \code{\link{augment_cov_riemannian}}).
 #' @param labels Optional vector of anchor labels (inherited verbatim).
 #' @param seed Optional integer RNG seed for reproducibility.
-#' @param eigenvalue_floor Positive scalar floor used by the SPD
-#'   projection.
+#' @param eigenvalue_floor Positive absolute eigenvalue floor for projection.
+#'   By default, use one millionth of the median per-anchor mean variance,
+#'   capped at half the smallest anchor eigenvalue. Projection also protects
+#'   against floating-point roundoff at the scale of each matrix.
 #' @param tolerance_relative Relative tolerance for the amplitude match
 #'   (target \eqn{|\rho - 1| \le} this; default 0.10).
 #'
@@ -383,7 +379,7 @@ augment_cov_amplitude_matched_euclidean <- function(cov_list, n_aug = 5L,
                                                      g0_sigma = 0.10,
                                                      labels = NULL,
                                                      seed = NULL,
-                                                     eigenvalue_floor = 1e-6,
+                                                     eigenvalue_floor = NULL,
                                                      tolerance_relative = 0.10) {
   if (!is.list(cov_list) || length(cov_list) < 1L) {
     stop("cov_list must be a non-empty list of SPD matrices.")
@@ -391,15 +387,28 @@ augment_cov_amplitude_matched_euclidean <- function(cov_list, n_aug = 5L,
   if (!.is_whole_number(n_aug) || n_aug < 1L) {
     stop("n_aug must be a positive integer.")
   }
-  if (!is.numeric(g0_sigma) || length(g0_sigma) != 1L || g0_sigma <= 0) {
-    stop("g0_sigma must be a single positive number.")
+  if (!is.numeric(g0_sigma) || length(g0_sigma) != 1L ||
+      !is.finite(g0_sigma) || g0_sigma <= 0) {
+    stop("g0_sigma must be a single positive finite number.")
   }
-  if (!is.numeric(eigenvalue_floor) || eigenvalue_floor <= 0) {
-    stop("eigenvalue_floor must be positive.")
+  if (!is.null(eigenvalue_floor) &&
+      (!is.numeric(eigenvalue_floor) || length(eigenvalue_floor) != 1L ||
+       !is.finite(eigenvalue_floor) || eigenvalue_floor <= 0)) {
+    stop("eigenvalue_floor must be a positive finite number.")
+  }
+  if (!is.numeric(tolerance_relative) || length(tolerance_relative) != 1L ||
+      !is.finite(tolerance_relative) || tolerance_relative < 0) {
+    stop("tolerance_relative must be a non-negative finite number.")
+  }
+  if (!is.null(labels) && length(labels) != length(cov_list)) {
+    stop("labels must have length equal to length(cov_list).")
   }
   n_aug <- as.integer(round(n_aug))
 
   p <- nrow(cov_list[[1L]])
+  if (is.null(p) || p < 1L) {
+    stop("cov_list must contain non-empty SPD matrices.")
+  }
   for (k in seq_along(cov_list)) {
     Ck <- cov_list[[k]]
     if (!is.matrix(Ck) || nrow(Ck) != p || ncol(Ck) != p) {
@@ -414,52 +423,55 @@ augment_cov_amplitude_matched_euclidean <- function(cov_list, n_aug = 5L,
 
   anchors_log <- lapply(cov_list, .spd_logm)
 
-  # Target distance from G0 (deterministic given the same seed call).
-  total <- length(cov_list) * n_aug
-  G0_log_distances <- numeric(total)
-  pos <- 1L
-  for (i in seq_along(cov_list)) {
-    Z_i <- anchors_log[[i]]
-    for (r in seq_len(n_aug)) {
-      G <- matrix(stats::rnorm(p * p, sd = g0_sigma), p, p)
-      E <- 0.5 * (G + t(G))
-      G0_log_distances[pos] <- sqrt(sum(E^2))
-      pos <- pos + 1L
-    }
-  }
-  target_distance <- stats::median(G0_log_distances)
-
-  # E0 sigma search: log-spaced grid + nearest-distance pick.
-  sigma_grid <- 10^seq(-3, 2, length.out = 41)
-  search_anchors_log <- anchors_log
-
-  distance_at_sigma <- function(sigma_e) {
-    out <- vector("list", total)
-    idx <- integer(total)
-    pos <- 1L
-    for (i in seq_along(cov_list)) {
-      Ci <- cov_list[[i]]
-      for (r in seq_len(n_aug)) {
-        N <- matrix(stats::rnorm(p * p, sd = sigma_e), p, p)
-        H <- 0.5 * (N + t(N))
-        out[[pos]] <- .spd_project(Ci + H, floor = eigenvalue_floor)
-        idx[pos] <- i
-        pos <- pos + 1L
-      }
-    }
-    list(cov = out, idx = idx,
-         med = stats::median(.anchor_log_distances(search_anchors_log,
-                                                    out, idx)))
+  minima <- vapply(cov_list, function(C) {
+    min(eigen(0.5 * (C + t(C)), symmetric = TRUE, only.values = TRUE)$values)
+  }, numeric(1))
+  if (is.null(eigenvalue_floor)) {
+    scales <- vapply(cov_list, function(C) mean(diag(C)), numeric(1))
+    eigenvalue_floor <- min(1e-6 * stats::median(scales), 0.5 * min(minima))
   }
 
-  achieved <- vapply(sigma_grid, function(s) distance_at_sigma(s)$med,
-                     numeric(1))
-  best_idx <- which.min(abs(achieved - target_distance))
-  sigma_e <- sigma_grid[best_idx]
+  # Use G0's random draws for the target. E0 uses a second, fixed set.
+  idx <- rep(seq_along(cov_list), each = n_aug)
+  gaussian <- function(sd) {
+    G <- matrix(stats::rnorm(p * p, sd = sd), p, p)
+    0.5 * (G + t(G))
+  }
+  target_distance <- stats::median(vapply(idx, function(i) {
+    norm(gaussian(g0_sigma), "F")
+  }, numeric(1)))
+  if (!is.finite(target_distance) || target_distance <= 0) {
+    stop("g0_sigma produced an invalid target distance.")
+  }
+  noise <- lapply(idx, function(i) gaussian(1))
 
-  result <- distance_at_sigma(sigma_e)
+  # Keep the actual best stack. Resampling at the selected scale would
+  # invalidate the calibration, especially with few anchors.
+  lower <- 0
+  upper <- Inf
+  scale <- g0_sigma * stats::median(minima)
+  best_error <- Inf
+  for (step in seq_len(60L)) {
+    samples <- lapply(seq_along(idx), function(k) {
+      .spd_project(cov_list[[idx[k]]] + scale * noise[[k]], eigenvalue_floor)
+    })
+    achieved <- stats::median(.anchor_log_distances(anchors_log, samples, idx))
+    error <- abs(achieved / target_distance - 1)
+    if (step == 1L || error < best_error) {
+      best_error <- error
+      sigma_e <- scale
+      result <- list(cov = samples, idx = idx, med = achieved)
+    }
+    if (best_error <= min(1e-3, tolerance_relative)) break
+    if (achieved < target_distance) lower <- scale else upper <- scale
+    scale <- if (is.finite(upper)) lower + (upper - lower) / 2 else 2 * lower
+    if (!is.finite(scale) || scale == lower || scale == upper) break
+  }
   rho <- result$med / target_distance
-
+  if (best_error > tolerance_relative) {
+    warning(sprintf("E0 missed the requested amplitude tolerance (rho = %.6g).", rho),
+            call. = FALSE)
+  }
   out_labels <- if (is.null(labels)) NULL else labels[result$idx]
   list(
     cov = result$cov,
@@ -484,7 +496,8 @@ augment_cov_amplitude_matched_euclidean <- function(cov_list, n_aug = 5L,
 #' perturbation in the log-Euclidean tangent space. For each class
 #' \eqn{c}, the empirical tangent covariance \eqn{\hat\Sigma_c} is
 #' estimated from the half-vectorised log-covariances of the same-class
-#' anchors via Ledoit--Wolf-style shrinkage; samples are drawn from
+#' anchors using fixed diagonal shrinkage. The covariance is factored
+#' once per class. Samples are drawn from
 #' \eqn{\mathcal{N}(\mathbf{0}, \hat\Sigma_c)} and added at scale
 #' \code{sigma}.
 #'
@@ -535,23 +548,21 @@ augment_cov_empirical_tangent <- function(cov_list, labels, n_aug = 5L,
     0.5 * (M + t(M))
   }
 
-  z_anchors <- t(vapply(anchors_log, vech_log, numeric(d_dim)))
-  classes <- sort(unique(labels))
-  cov_per_class <- vector("list", length(classes))
-  names(cov_per_class) <- as.character(classes)
-  for (cls in classes) {
-    mask <- labels == cls
-    z_cls <- z_anchors[mask, , drop = FALSE]
-    if (nrow(z_cls) < 2L) {
-      cov_per_class[[as.character(cls)]] <- diag(d_dim)
-      next
-    }
+  z_anchors <- do.call(rbind, lapply(anchors_log, vech_log))
+  if (anyNA(labels)) stop("labels must not contain missing values.")
+  class_id <- match(labels, unique(labels))
+  factors <- lapply(seq_len(max(class_id)), function(id) {
+    z_cls <- z_anchors[class_id == id, , drop = FALSE]
+    if (nrow(z_cls) < 2L) return(diag(d_dim))
     sample_cov <- stats::cov(z_cls)
-    target <- diag(diag(sample_cov))   # diagonal target for shrinkage
-    cov_per_class[[as.character(cls)]] <-
-      (1 - shrinkage) * sample_cov + shrinkage * target +
+    target <- diag(diag(sample_cov), nrow = d_dim)
+    Sigma <- (1 - shrinkage) * sample_cov + shrinkage * target +
       1e-10 * diag(d_dim)
-  }
+    tryCatch(chol(Sigma), error = function(e) {
+      ev <- eigen(Sigma, symmetric = TRUE)
+      sqrt(pmax(ev$values, 0)) * t(ev$vectors)
+    })
+  })
 
   total <- length(cov_list) * n_aug
   out_cov <- vector("list", total)
@@ -563,17 +574,10 @@ augment_cov_empirical_tangent <- function(cov_list, labels, n_aug = 5L,
   pos <- 1L
   for (i in seq_along(cov_list)) {
     cls <- labels[i]
-    Sigma_c <- cov_per_class[[as.character(cls)]]
-    chol_c <- tryCatch(chol(Sigma_c), error = function(e) NULL)
+    factor_c <- factors[[class_id[i]]]
     z_i <- z_anchors[i, ]
-    Z_i_log <- anchors_log[[i]]
     for (r in seq_len(n_aug)) {
-      eps <- if (!is.null(chol_c)) {
-        as.numeric(stats::rnorm(d_dim) %*% chol_c)
-      } else {
-        ev <- eigen(Sigma_c, symmetric = TRUE)
-        as.numeric(stats::rnorm(d_dim) * sqrt(pmax(ev$values, 0)) %*% t(ev$vectors))
-      }
+      eps <- as.numeric(stats::rnorm(d_dim) %*% factor_c)
       z_aug <- z_i + sigma * eps
       Z_aug <- unvech(z_aug)
       out_cov[[pos]] <- .spd_expm(Z_aug)
@@ -679,26 +683,51 @@ augment_cov_geodesic_mixup <- function(cov_list, labels, n_aug = 5L,
 
 
 # Internal: affine-invariant Riemannian (geometric) mean of an SPD stack.
-.riemann_mean <- function(cov_list, max_iter = 30L, tol = 1e-6) {
-  p <- nrow(cov_list[[1L]])
-  arith <- Reduce("+", cov_list) / length(cov_list)
-  M <- 0.5 * (arith + t(arith))
-  for (it in seq_len(max_iter)) {
-    eig <- eigen(M, symmetric = TRUE)
-    vals <- pmax(eig$values, 1e-12)
-    inv_sqrt <- eig$vectors %*% diag(vals^(-0.5), p) %*% t(eig$vectors)
-    sqrt_M  <- eig$vectors %*% diag(vals^( 0.5), p) %*% t(eig$vectors)
-    tangent_sum <- matrix(0, p, p)
-    for (k in seq_along(cov_list)) {
-      W <- inv_sqrt %*% cov_list[[k]] %*% inv_sqrt
-      tangent_sum <- tangent_sum + .spd_logm(W)
+# Keep the roots and residual from the same iterate used for alignment.
+.riemann_mean <- function(cov_list, max_iter, tol, side) {
+  evaluate <- function(M) {
+    eig <- eigen(0.5 * (M + t(M)), symmetric = TRUE)
+    if (any(eig$values <= 0)) stop("The covariance mean must be positive definite.")
+    root <- sqrt(eig$values)
+    sqrt_M <- eig$vectors %*% (root * t(eig$vectors))
+    inv_sqrt <- eig$vectors %*% ((1 / root) * t(eig$vectors))
+    tangent <- matrix(0, nrow(M), ncol(M))
+    for (C in cov_list) {
+      tangent <- tangent + .spd_logm(inv_sqrt %*% C %*% inv_sqrt)
     }
-    tangent_mean <- tangent_sum / length(cov_list)
-    if (sqrt(sum(tangent_mean^2)) < tol) break
-    M <- 0.5 * (sqrt_M %*% .spd_expm(tangent_mean) %*% sqrt_M +
-                  t(sqrt_M %*% .spd_expm(tangent_mean) %*% sqrt_M))
+    tangent <- tangent / length(cov_list)
+    list(root = sqrt_M, inverse = inv_sqrt, tangent = tangent,
+         residual = norm(tangent, "F"))
   }
-  M
+
+  current <- evaluate(Reduce("+", cov_list) / length(cov_list))
+  iterations <- 0L
+  step <- 1
+  while (iterations < max_iter && current$residual > tol) {
+    # Shorten a step if the trial mean loses positive definiteness or
+    # the residual does not decrease sufficiently. Reuse accepted steps.
+    candidate <- tryCatch({
+      update <- current$root %*% .spd_expm(step * current$tangent) %*% current$root
+      evaluate(update)
+    }, error = function(e) NULL)
+    if (is.null(candidate) || !is.finite(candidate$residual) ||
+        candidate$residual > max(tol, current$residual * (1 - 0.2 * step))) {
+      step <- step / 2
+      if (step < 2^-20) break
+      next
+    }
+    current <- candidate
+    iterations <- iterations + 1L
+  }
+
+  converged <- current$residual <= tol
+  if (!converged) {
+    warning(sprintf("A0 %s mean did not converge after %d updates (residual %.6g, tol %.6g).",
+                    side, iterations, current$residual, tol), call. = FALSE)
+  }
+  list(root = current$root, inverse = current$inverse,
+       diagnostic = list(iterations = iterations, residual = current$residual,
+                         converged = converged))
 }
 
 
@@ -720,12 +749,22 @@ augment_cov_geodesic_mixup <- function(cov_list, labels, n_aug = 5L,
 #'   (\strong{unlabeled} target data; only their geometry is used).
 #' @param labels Optional vector of anchor labels (passed through).
 #'
-#' @return A list with elements \code{cov} (aligned anchors),
-#'   \code{labels}, and \code{params}.
+#' @param max_iter Maximum number of accepted updates per mean.
+#' @param tol Convergence threshold for the Frobenius norm of the mean
+#'   log matrix after whitening by the current mean.
+#'
+#' @return A list with elements \code{cov} (aligned anchors), \code{labels},
+#'   \code{params}, and \code{diagnostic}. The \code{source} and
+#'   \code{target} entries in \code{diagnostic} each give the number of
+#'   accepted updates (\code{iterations}), the final \code{residual} and
+#'   the logical flag \code{converged}. If a mean misses the tolerance,
+#'   the function warns and uses the last accepted estimate.
 #' @export
 augment_cov_alignment_riemannian <- function(source_cov_list,
                                              target_cov_list,
-                                             labels = NULL) {
+                                             labels = NULL,
+                                             max_iter = 100L,
+                                             tol = 1e-6) {
   if (!is.list(source_cov_list) || length(source_cov_list) < 1L) {
     stop("source_cov_list must be a non-empty list of SPD matrices.")
   }
@@ -733,22 +772,25 @@ augment_cov_alignment_riemannian <- function(source_cov_list,
     stop("target_cov_list must be a non-empty list of SPD matrices.")
   }
   p <- nrow(source_cov_list[[1L]])
-  if (nrow(target_cov_list[[1L]]) != p) {
-    stop("source and target covariances must have the same dimension.")
+  for (C in c(source_cov_list, target_cov_list)) {
+    if (is.null(p) || p < 1L || !is.matrix(C) || !is.numeric(C) ||
+        nrow(C) != p || ncol(C) != p || any(!is.finite(C))) {
+      stop("source and target covariances must be finite square matrices of the same dimension.")
+    }
+  }
+  if (!is.null(labels) && length(labels) != length(source_cov_list)) {
+    stop("labels must have length equal to length(source_cov_list).")
+  }
+  if (!.is_whole_number(max_iter) || max_iter < 1L) {
+    stop("max_iter must be a positive integer.")
+  }
+  if (!is.numeric(tol) || length(tol) != 1L || !is.finite(tol) || tol <= 0) {
+    stop("tol must be a positive finite number.")
   }
 
-  M_S <- .riemann_mean(source_cov_list)
-  M_T <- .riemann_mean(target_cov_list)
-
-  eig_s <- eigen(M_S, symmetric = TRUE)
-  vals_s <- pmax(eig_s$values, 1e-12)
-  src_inv_sqrt <- eig_s$vectors %*% diag(vals_s^(-0.5), p) %*% t(eig_s$vectors)
-
-  eig_t <- eigen(M_T, symmetric = TRUE)
-  vals_t <- pmax(eig_t$values, 1e-12)
-  tgt_sqrt <- eig_t$vectors %*% diag(vals_t^(0.5), p) %*% t(eig_t$vectors)
-
-  W <- tgt_sqrt %*% src_inv_sqrt
+  source <- .riemann_mean(source_cov_list, max_iter, tol, "source")
+  target <- .riemann_mean(target_cov_list, max_iter, tol, "target")
+  W <- target$root %*% source$inverse
 
   aligned <- lapply(source_cov_list, function(Ci) {
     A <- W %*% Ci %*% t(W)
@@ -756,5 +798,7 @@ augment_cov_alignment_riemannian <- function(source_cov_list,
   })
 
   list(cov = aligned, labels = labels,
-       params = list(uses_target = "unlabeled_covariance_only"))
+       params = list(uses_target = "unlabeled_covariance_only",
+                     max_iter = max_iter, tol = tol),
+       diagnostic = list(source = source$diagnostic, target = target$diagnostic))
 }

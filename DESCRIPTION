@@ -1,7 +1,7 @@
 Package: TensorEEG
 Type: Package
 Title: Physics-Constrained Tensor EEG Simulation and Covariance-Aware Augmentation
-Version: 0.10.0
+Version: 0.10.1
 Authors@R: person("Yiming", "Shen", email = "yiming.shen001@umb.edu", role = c("aut", "cre"))
 Description: Generates synthetic EEG data as 3rd-order tensors using
     physically constrained mixing matrices (Fibonacci grid, Graph

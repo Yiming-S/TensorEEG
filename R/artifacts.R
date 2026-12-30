@@ -1,3 +1,10 @@
+# The EMG high-pass cutoff must be below Nyquist even on trials with no bursts.
+.check_artifact_fs <- function(fs) {
+  if (!is.numeric(fs) || length(fs) != 1L || !is.finite(fs) || fs <= 40) {
+    stop("fs must exceed 40 Hz for the 20 Hz EMG high-pass cutoff.")
+  }
+}
+
 #' Generate Synthetic Physiological Artifacts (EOG, EMG, Drift)
 #'
 #' @description
@@ -21,7 +28,7 @@
 #'
 #' @param n_time Integer. Number of time points to generate.
 #' @param n_channels Integer. Number of EEG channels.
-#' @param fs Numeric. Sampling frequency in Hz.
+#' @param fs Numeric. Sampling frequency in Hz, greater than 40 for the EMG filter.
 #' @param coords_sens Matrix (n_channels x 3). XYZ coordinates of the sensors, used to calculate
 #'   spatial projections for EOG and spatial clustering for EMG.
 #'
@@ -41,15 +48,14 @@ sim_artifacts <- function(n_time, n_channels, fs, coords_sens) {
   if(!is.numeric(n_channels) || length(n_channels) != 1L || !is.finite(n_channels) || n_channels < 1) {
     stop("n_channels must be a positive integer.")
   }
-  if(!is.numeric(fs) || length(fs) != 1L || !is.finite(fs) || fs <= 0) {
-    stop("fs must be a single positive finite number.")
-  }
+  .check_artifact_fs(fs)
   n_time <- as.integer(n_time)
   n_channels <- as.integer(n_channels)
   if(!is.matrix(coords_sens) || nrow(coords_sens) != n_channels || ncol(coords_sens) < 3) {
     stop("coords_sens must be a matrix with n_channels rows and at least 3 columns.")
   }
   
+  coords_sens <- coords_sens[, 1:3, drop = FALSE]
   N_fast <- matrix(0, n_time, n_channels)
   
   # 1. EOG

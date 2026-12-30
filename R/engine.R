@@ -8,7 +8,7 @@
 #'   \item \strong{Manifold Dynamics:} Computes trial-specific rotation matrices to simulate non-stationarity.
 #'   \item \strong{Source Activity:} Generates task-related ERPs (Gabor) and background oscillations (VAR2).
 #'   \item \strong{Artifact Injection:} Adds EOG, EMG, and Drift noise with precise SNR control.
-#'   \item \strong{Closed-Loop SNR:} Automatically adjusts component amplitudes to meet target dB levels.
+#'   \item \strong{Closed-Loop SNR:} Calibrates gains before applying the class effects.
 #' }
 #'
 #' @details
@@ -18,20 +18,23 @@
 #'     weaker background activity (amplitude 0.8x), simulating Event-Related Desynchronization (ERD) or strong ERPs.
 #'   \item \strong{Class 0:} Baseline task activation (amplitude 1.0x) and normal background (1.0x).
 #' }
-#' The Signal-to-Noise Ratio (SNR) is calibrated using "Effective AC Power" (High-Pass > 0.1Hz)
-#' to ensure that high-amplitude low-frequency drifts do not bias the mixing ratios.
+#' The simulator calibrates each trial using its class 0 components.
+#' It then applies the class gains to task and background alone. For
+#' identical random draws, both classes have the same artifacts. Class 1
+#' increases the task-to-background SNR by \code{20 * log10(1.5 / 0.8)}
+#' (about 5.46 dB). All powers use \code{\link{calc_ac_power}}.
 #'
 #' @param n_trials Integer. Total number of trials to simulate.
 #' @param n_time Integer. Number of time points per trial.
 #' @param n_channels Integer. Number of EEG channels.
 #' @param n_sources Integer. Number of latent sources.
-#' @param fs Numeric. Sampling frequency in Hz.
-#' @param snr_neural_db Numeric. Target SNR (dB) for the Neural signal relative to the Background brain activity.
-#' @param snr_artifact_db Numeric. Target SNR (dB) for the Total Neural signal relative to Fast Artifacts (EOG/EMG).
-#' @param drift_power_ratio Numeric. The ratio of Drift power relative to Neural power.
-#'   A value of 0.5 means drift power is half the neural power (in the AC band).
+#' @param fs Numeric. Sampling frequency in Hz, greater than 40 for the EMG filter.
+#' @param snr_neural_db Numeric. Class 0 task-to-background SNR in dB.
+#' @param snr_artifact_db Numeric. Class 0 neural-to-fast-artifact SNR in dB
+#'   for trials with fast artifacts.
+#' @param drift_power_ratio Numeric. Drift power divided by class 0 neural power.
 #' @param target_freqs Numeric vector (optional). Specific peak frequencies for the VAR(2) background sources.
-#'   If NULL, frequencies are randomly drawn from 8-20 Hz.
+#'   If NULL, the default 8-20 Hz range is clipped below Nyquist as needed.
 #' @param class_labels Integer vector (optional). A vector of length \code{n_trials} containing 0s and 1s.
 #'   If NULL, defaults to alternating 0/1.
 #' @param seed Integer (optional). If provided, sets RNG seed for reproducible simulation.
@@ -41,7 +44,11 @@
 #' \describe{
 #'   \item{\code{data}}{Numeric Array (n_time x n_channels x n_trials). The final simulated EEG tensor.}
 #'   \item{\code{geometry}}{List. Contains sensor coordinates and the base mixing matrix.}
-#'   \item{\code{audit}}{Data frame. Trial-by-trial log of class labels and realized SNR values.}
+#'   \item{\code{audit}}{Data frame. Each row gives the trial, class, realized AC
+#'     powers (\code{Task_Power}, \code{Background_Power}, \code{Neural_Power},
+#'     \code{Fast_Artifact_Power}, \code{Drift_Power}) and the task-to-background
+#'     and neural-to-fast-artifact SNRs in dB (\code{Realized_SNR_Neural},
+#'     \code{Realized_SNR_Artifact}). Undefined ratios are \code{NA}.}
 #'   \item{\code{labels}}{Integer vector. The class labels used for generation.}
 #'   \item{\code{params}}{List. Metadata including sampling rate and source frequencies.}
 #' }
@@ -72,9 +79,7 @@ sim_eeg_master <- function(n_trials = 20,
   if(!.is_whole_number(n_sources) || n_sources < 1) {
     stop("n_sources must be a positive integer.")
   }
-  if(!is.numeric(fs) || length(fs) != 1L || !is.finite(fs) || fs <= 0) {
-    stop("fs must be a single positive finite number.")
-  }
+  .check_artifact_fs(fs)
   if(!is.numeric(snr_neural_db) || length(snr_neural_db) != 1L || !is.finite(snr_neural_db)) {
     stop("snr_neural_db must be a single finite number.")
   }
@@ -158,67 +163,55 @@ sim_eeg_master <- function(n_trials = 20,
     
     A_k <- A_base %*% rotations[[k]]
     
-    # Source Generation with Class Logic (Fix B2)
-    # Class 1: Stronger Task, Weaker Background (ERD)
-    cls <- class_labels[k]
-    task_amp <- if(cls == 1) 1.5 else 1.0
-    bg_amp   <- if(cls == 1) 0.8 else 1.0
-    
-    tau <- rnorm(1, 0, 20) 
-    gamma <- rlnorm(1, 0, 0.1) 
-    S_task <- sim_source_task(n_time, n_sources, fs, tau_ms=tau, gamma=gamma) * task_amp
-    S_bg <- sim_source_var2(n_time, n_sources, var_system) * bg_amp
-    
-    X_task_pure <- S_task %*% t(A_k)
-    X_bg_pure   <- S_bg %*% t(A_k)
-    
-    # Neural SNR
-    P_task <- calc_ac_power(X_task_pure, fs)
-    P_bg   <- calc_ac_power(X_bg_pure, fs)
-    
-    if(P_bg > 1e-9) { 
-      g_bg <- sqrt(P_task / (P_bg * 10^(snr_neural_db / 10)))
-    } else { g_bg <- 0 }
-    
-    X_neural <- X_task_pure + g_bg * X_bg_pure
-    P_neural <- calc_ac_power(X_neural, fs)
-    
-    # Artifacts
+    tau <- rnorm(1, 0, 20)
+    gamma <- rlnorm(1, 0, 0.1)
+    S_task <- sim_source_task(n_time, n_sources, fs, tau_ms = tau, gamma = gamma)
+    S_bg <- sim_source_var2(n_time, n_sources, var_system)
+
+    # Calibrate the same baseline for either label. Recalibration after
+    # applying the class gains would cancel the background attenuation.
+    X_task <- S_task %*% t(A_k)
+    X_bg <- S_bg %*% t(A_k)
+    P_task <- calc_ac_power(X_task, fs)
+    P_bg <- calc_ac_power(X_bg, fs)
+    g_bg <- if (P_bg > 0) sqrt(P_task / P_bg) * 10^(-snr_neural_db / 20) else 0
+    X_bg <- g_bg * X_bg
+    X_neural <- X_task + X_bg
+    P_ref <- calc_ac_power(X_neural, fs)
+
     arts <- sim_artifacts(n_time, n_channels, fs, coords)
-    N_fast  <- arts$N_fast
-    N_drift_raw <- arts$N_drift
-    
-    # Fast Artifact SNR
-    P_fast <- calc_ac_power(N_fast, fs)
-    if(P_fast > 1e-9) {
-      g_art <- sqrt(P_neural / (P_fast * 10^(snr_artifact_db / 10)))
-    } else { g_art <- 0 }
-    
-    # Drift Budget Control (Fix B3: Using 0.1Hz HP Power)
-    P_drift_ac <- calc_ac_power(N_drift_raw, fs)
-    if(P_drift_ac > 1e-9) {
-      g_drift <- sqrt((P_neural * drift_power_ratio) / P_drift_ac)
-    } else { g_drift <- 0 }
-    
-    # Final Assemble
-    X_final <- X_neural + g_art * N_fast + g_drift * N_drift_raw
-    X_final[is.na(X_final)] <- 0
-    X_Tensor[,,k] <- X_final
-    
-    snr_denom <- g_bg^2 * P_bg
-    realized_snr <- if(P_task > 1e-12 && snr_denom > 1e-12) {
-      10 * log10(P_task / snr_denom)
-    } else {
-      NA_real_
+    P_fast <- calc_ac_power(arts$N_fast, fs)
+    P_drift <- calc_ac_power(arts$N_drift, fs)
+    g_art <- if (P_fast > 0) sqrt(P_ref / P_fast) * 10^(-snr_artifact_db / 20) else 0
+    g_drift <- if (P_drift > 0) sqrt(P_ref * drift_power_ratio / P_drift) else 0
+
+    cls <- class_labels[k]
+    P_bg <- g_bg^2 * P_bg
+    P_neural <- P_ref
+    if (cls == 1L) {
+      X_neural <- 1.5 * X_task + 0.8 * X_bg
+      P_task <- 1.5^2 * P_task
+      P_bg <- 0.8^2 * P_bg
+      P_neural <- calc_ac_power(X_neural, fs)
     }
-    
+    X_final <- X_neural + g_art * arts$N_fast + g_drift * arts$N_drift
+    if (any(!is.finite(X_final))) stop("Non-finite EEG after SNR calibration.")
+    X_Tensor[, , k] <- X_final
+
+    P_fast <- g_art^2 * P_fast
     audit_list[[k]] <- data.frame(
       trial = k,
       class = cls,
-      Realized_SNR_Neural = realized_snr
+      Realized_SNR_Neural = if (P_task > 0 && P_bg > 0) 10 * log10(P_task / P_bg) else NA_real_,
+      Task_Power = P_task,
+      Background_Power = P_bg,
+      Neural_Power = P_neural,
+      Fast_Artifact_Power = P_fast,
+      Drift_Power = g_drift^2 * P_drift,
+      Realized_SNR_Artifact = if (P_neural > 0 && P_fast > 0) 10 * log10(P_neural / P_fast) else NA_real_
     )
   }
-  
+
   audit_df <- do.call(rbind, audit_list)
   
   return(list(
@@ -226,6 +219,8 @@ sim_eeg_master <- function(n_trials = 20,
     geometry = geo,
     audit = audit_df,
     labels = class_labels,
-    params = list(fs = fs, target_freqs = target_freqs, seed = seed)
+    params = list(fs = fs, target_freqs = target_freqs, seed = seed,
+                  snr_neural_db = snr_neural_db, snr_artifact_db = snr_artifact_db,
+                  drift_power_ratio = drift_power_ratio)
   ))
 }

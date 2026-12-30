@@ -69,8 +69,8 @@ anchor_labels <- readRDS(system.file("extdata", "example_labels.rds",
 length(example_anchors)
 ```
 
-We replay the cell for each method code, holding the anchors and
-labels constant:
+Replay each method on the same anchors and labels. The default reads
+`n_synthetic_per_anchor` from the manifest.
 
 ```{r replay-each}
 methods_to_replay <- c("R0", "E0", "G0", "G1", "G2")
@@ -81,7 +81,6 @@ replays <- lapply(methods_to_replay, function(m) {
     manifest_group  = group,
     source_cov_list = example_anchors,
     source_labels   = anchor_labels,
-    ratio_per_anchor = 3L,
     g0_sigma = 0.15,
     g1_sigma = 0.15,
     g2_beta_alpha = 1.0
@@ -92,9 +91,10 @@ names(replays) <- methods_to_replay
 sapply(replays, function(r) length(r$cov))
 ```
 
-R0 returns an empty stack by design (real-only baseline; no synthetic
-covariances are generated). The other four methods return
-`8 anchors x 3 augmentations = 24` synthetic covariances each.
+R0 uses real trials only and returns an empty synthetic stack. The other
+four methods return `8 anchors x 3 augmentations = 24` synthetic
+covariances each. A positive `ratio_per_anchor` overrides the recorded
+count for a new run. R0 always returns zero synthetic covariances.
 
 ## Compare replay with a direct R call
 
@@ -131,7 +131,7 @@ audit_replays <- function(rep_list) {
     return(c(LE = NA_real_, AI = NA_real_, anchor = NA_real_))
   }
   res <- audit_covariance_fidelity(
-    anchors    = example_anchors,
+    anchors    = rep_list$anchors_used,
     synthetic  = rep_list$cov,
     anchor_idx = rep_list$anchor
   )
@@ -166,19 +166,26 @@ You will then need:
   internally).
 - `source_labels`: integer labels matching `source_cov_list`.
 
-Select one method and one calibration draw. Check that each expected
-class has one successful row, the trial IDs match the source labels,
-and the rows agree on the method seed and augmentation ratio. Pass the
-recorded number of synthetic samples per anchor as `ratio_per_anchor`
-and supply the original method settings.
+Select one method and one calibration draw. Include one row for each
+expected class. Replay checks that each row has `status = "ok"` and
+that the rows agree on both seeds and the augmentation ratio. Trial IDs
+must be distinct, match the source labels and fill the recorded class
+budget. Supply the original perturbation scale or mixup parameter.
+
+The protocol writes 64-bit seeds. R keeps large seeds as decimal text
+to preserve every digit and uses the remainder modulo $2^{31}$ for
+`set.seed()`. The original value is in `params$method_seed` and the
+seed used for augmentation is in `params$seed`. Different original
+seeds can have the same remainder.
+
+Replay checks the package implementation. The paper's E0 script also
+used the companion G0 row's seed to calculate the reference distance.
+This package uses the E0 seed for the whole call.
 
 ## Note on A0 (alignment)
 
-A0 is intentionally **not** replayable from a manifest alone, because
-Riemannian alignment is transductive --- it requires the unlabeled
-target-session covariance stack at fit time, not just a seed. Use
-`augment_cov_alignment_riemannian()` directly with the target stack
-when reproducing A0 results.
+A0 requires the unlabeled target-session covariances. Pass them to
+`augment_cov_alignment_riemannian()` along with the source stack.
 
 ## Reference
 

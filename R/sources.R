@@ -61,7 +61,7 @@ setup_var2_system <- function(n_sources, fs, target_freqs) {
   gamma <- 1.0 
   
   while(!is_stable && gamma > 0.01) {
-    Phi1_curr <- diag(diag(Phi1)) + gamma * couplings_base
+    Phi1_curr <- Phi1 + gamma * couplings_base
     
     top <- cbind(Phi1_curr, Phi2)
     bot <- cbind(diag(n_sources), matrix(0, n_sources, n_sources))
@@ -75,10 +75,6 @@ setup_var2_system <- function(n_sources, fs, target_freqs) {
     } else {
       gamma <- gamma * 0.9 
     }
-  }
-  
-  if(!is_stable) {
-    Phi1 <- diag(diag(Phi1), n_sources, n_sources)
   }
   
   return(list(Phi1 = Phi1, Phi2 = Phi2))

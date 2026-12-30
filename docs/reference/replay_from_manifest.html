@@ -17,7 +17,7 @@ the same seed in Python can produce different synthetic matrices."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">TensorEEG</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,7 +64,7 @@ the same seed in Python can produce different synthetic matrices.</p>
 <span>  <span class="va">manifest_group</span>,</span>
 <span>  <span class="va">source_cov_list</span>,</span>
 <span>  <span class="va">source_labels</span>,</span>
-<span>  ratio_per_anchor <span class="op">=</span> <span class="fl">3L</span>,</span>
+<span>  ratio_per_anchor <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  g0_sigma <span class="op">=</span> <span class="fl">0.15</span>,</span>
 <span>  g1_sigma <span class="op">=</span> <span class="fl">0.15</span>,</span>
 <span>  g2_beta_alpha <span class="op">=</span> <span class="fl">1</span></span>
@@ -94,9 +94,9 @@ matrices, indexed by trial id. The function selects elements by
 
 
 <dt id="arg-ratio-per-anchor">ratio_per_anchor<a class="anchor" aria-label="anchor" href="#arg-ratio-per-anchor"></a></dt>
-<dd><p>Augmentation ratio (<code>n_aug</code>) used in
-the original run. Defaults to 3. Supply this argument explicitly
-when the manifest records a different ratio.</p></dd>
+<dd><p>By default, use <code>n_synthetic_per_anchor</code>
+from the manifest. A positive integer overrides the recorded ratio
+for a new run. R0 always returns zero synthetic samples.</p></dd>
 
 
 <dt id="arg-g-sigma">g0_sigma<a class="anchor" aria-label="anchor" href="#arg-g-sigma"></a></dt>
@@ -116,7 +116,9 @@ amplitude-matching reference for E0). Default 0.15.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with elements <code>cov</code> (synthetic stack),
   <code>labels</code>, <code>anchor</code>, <code>anchors_used</code> (the source
-  covariances actually consumed by this cell), and <code>params</code>.</p>
+  covariances actually consumed by this cell), and <code>params</code>.
+  <code>params$method_seed</code> records the original seed and
+  <code>params$seed</code> the seed used by R for synthetic samples.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -129,9 +131,14 @@ appropriate augmentation routine
 <code><a href="augment_cov_amplitude_matched_euclidean.html">augment_cov_amplitude_matched_euclidean</a></code> for E0,
 <code><a href="augment_cov_empirical_tangent.html">augment_cov_empirical_tangent</a></code> for G1, or
 <code><a href="augment_cov_geodesic_mixup.html">augment_cov_geodesic_mixup</a></code> for G2). R0 returns an
-empty stack and the anchors verbatim. A0 is intentionally not
-supported here because it is transductive and requires unlabeled
-target covariances rather than seeds.</p>
+empty synthetic stack. A0 requires unlabeled target covariances.</p>
+<p>Each class must have one successful row (<code>status = "ok"</code>).
+Rows must agree on both seeds and the number of samples per anchor.
+Trial IDs are distinct zero-based indices. Each row must match the
+recorded trial count, class budget and source labels.</p>
+<p>A method seed above the R integer limit is reduced modulo \(2^{31}\)
+for <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code>. Provide seeds above \(2^{53}-1\) as decimal
+text, as <code><a href="read_calibration_manifest.html">read_calibration_manifest()</a></code> does.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

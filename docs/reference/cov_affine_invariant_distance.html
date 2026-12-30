@@ -23,7 +23,7 @@ the identity, and reporting both gives a multi-metric fidelity audit."></head><b
 
     <a class="navbar-brand me-2" href="../index.html">TensorEEG</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,8 +81,9 @@ the identity, and reporting both gives a multi-metric fidelity audit.</p>
 
 
 <dt id="arg-eigenvalue-floor">eigenvalue_floor<a class="anchor" aria-label="anchor" href="#arg-eigenvalue-floor"></a></dt>
-<dd><p>Positive scalar. Floor used when computing
-the matrix inverse square root.</p></dd>
+<dd><p>Relative lower bound in (0, 1] for the eigenvalues
+of each matrix, expressed as a fraction of its largest eigenvalue.
+Rescaling both inputs by the same factor leaves the distance unchanged.</p></dd>
 
 </dl></div>
     <div class="section level2">

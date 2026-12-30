@@ -7,21 +7,21 @@
 calc_ac_power(X, fs)
 }
 \arguments{
-\item{X}{Numeric matrix (Time x Channels). The input EEG data trial.}
+\item{X}{Numeric matrix (time x channels). The input EEG data trial.}
 
-\item{fs}{Numeric. The sampling frequency in Hz.}
+\item{fs}{Numeric. Sampling frequency in Hz, greater than 0.2.}
 }
 \value{
-A single numeric value representing the average AC power across all
-  channels and time points. Returns 0 if input contains NAs or Infinite values.
+Mean squared filtered amplitude. Returns 0 for non-finite input.
 }
 \description{
-Calculates the mean squared power of a signal matrix after removing low-frequency
-drifts and DC offsets. This metric is critical for the Closed-Loop SNR calibration
-system, ensuring that high-amplitude drifts do not skew the signal-to-noise ratio calculations.
+Measures the average power across time and channels after removing
+channel means and filtering slow drift.
 }
 \details{
-The function applies a 4th-order Butterworth high-pass filter with a cutoff
-frequency of 0.1 Hz using forward-backward filtering (\code{filtfilt}) to prevent
-phase distortion.
+Each channel is reflected at both ends. On this even extension,
+the frequency response of a fourth-order 0.1 Hz Butterworth high-pass
+filter is applied twice (forward and backward). Parseval's identity
+gives the mean squared amplitude without a minimum padding length.
+A single time point has zero AC power.
 }

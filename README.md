@@ -12,7 +12,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE.md)
 [![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25779243.svg)](https://doi.org/10.5281/zenodo.25779243)
 [![Tests](https://github.com/Yiming-S/TensorEEG/actions/workflows/R-CMD-check.yaml/badge.svg?branch=main)](https://github.com/Yiming-S/TensorEEG/actions/workflows/R-CMD-check.yaml)
-[![Version](https://img.shields.io/badge/version-0.10.0-orange)](https://github.com/Yiming-S/TensorEEG/blob/main/DESCRIPTION)
+[![Version](https://img.shields.io/badge/version-0.10.1-orange)](https://github.com/Yiming-S/TensorEEG/blob/main/DESCRIPTION)
 
 [Documentation](https://yiming-s.github.io/TensorEEG/) · [Function reference](https://yiming-s.github.io/TensorEEG/reference/) · [Tutorials](https://yiming-s.github.io/TensorEEG/articles/) · [Python package](https://yiming-s.github.io/TensorEEG-py/)
 
@@ -33,14 +33,27 @@ for the EEG and simulation experiments.
 
 ---
 
-## What's new in 0.10.0
+## Changes in 0.10.1
+
+Recompute simulations and E0 samples when moving from 0.10.0. The simulator
+now preserves the class-specific task and background amplitudes. E0 returns
+the samples it calibrated. A0 reports convergence for each session, and G1
+reuses one factorization per class. Covariance distances and ratios now
+handle small physical units. Replay checks the trial labels, counts, seeds
+and status before generating samples.
+
+Both packages now ship the same eight example matrices. The Python examples
+use the R reference data from this version onward. To reproduce a run,
+record the package version, language, input matrices, parameters and seed.
+
+## Features
 
 | Module | Functions | What they do |
 |---|---|---|
 | **Augmentation family** | `augment_cov_amplitude_matched_euclidean()` (E0), `augment_cov_riemannian()` (G0), `augment_cov_empirical_tangent()` (G1), `augment_cov_geodesic_mixup()` (G2), `augment_cov_alignment_riemannian()` (A0) | Four ways to generate synthetic covariance matrices and one method for aligning sessions |
 | **Fidelity audit** | `audit_covariance_fidelity()` and six standalone metrics | Compare covariance geometry and power. Evaluate decoding accuracy separately. |
 | **Manifest replay** | `read_calibration_manifest()`, `replay_from_manifest()` | Read the shared manifest format and repeat a seeded augmentation in R |
-| **Drift options** | `generate_drift_rotations()` with `process = "ou"` or `process = "fbm"` | Mean-reverting OU/AR(1) drift (default) or long-memory fBm drift via Mandelbrot--van Ness kernel |
+| **Drift options** | `generate_drift_rotations()` with `process = "ou"` or `process = "fbm"` | Mean-reverting OU/AR(1) drift (default) or fractional Brownian drift with stationary increments |
 | **G0 warning** | Internal `.warn_synthetic_real_ratio()` | Flags ratios of 3:1 or higher with 10–39 anchors. [Shen (2026)](https://doi.org/10.3390/sym18121952) found that the effect of G0 depended on the classifier's covariance estimator. |
 | **Bundled examples** | `data(example_anchors)`, `inst/extdata/example_manifest.csv` | Eight 6 x 6 SPD anchors and a 10-row manifest; vignettes and tests run out of the box without external data |
 
@@ -50,7 +63,7 @@ for the EEG and simulation experiments.
 
 ```r
 if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
-remotes::install_github("Yiming-S/TensorEEG@v0.10.0", build_vignettes = TRUE)
+remotes::install_github("Yiming-S/TensorEEG", build_vignettes = TRUE)
 ```
 
 To get the vignettes locally you must pass `build_vignettes = TRUE`;
@@ -87,7 +100,7 @@ audit <- function(a) audit_covariance_fidelity(
 
 sapply(list(E0 = aug_e0, G0 = aug_g0, G1 = aug_g1, G2 = aug_g2), audit)
 #>     E0     G0     G1     G2
-#>  0.708  0.609  0.578  0.495
+#>  0.671  0.609  0.578  0.495
 ```
 
 Lower values indicate smaller distances to the mean of all eight anchors.
@@ -124,30 +137,32 @@ $$
 
 with $\theta_k$ following an OU/AR(1) process. The output respects
 PARAFAC2 structure (shared eigenvalues, evolving eigenvectors). Set
-`process = "fbm"` in `generate_drift_rotations()` for long-memory
-drift via a Mandelbrot--van Ness kernel.
+`process = "fbm"` in `generate_drift_rotations()` for fractional Brownian motion.
+At `hurst = 0.5` the angle follows ordinary Brownian motion.
 
-**Closed-loop SNR.** SNR is calibrated against an effective AC-power
-metric measured after a 4th-order Butterworth high-pass at 0.1 Hz, so
-slow drift cannot inflate apparent neural power.
+**Power calibration.** The simulator removes each channel's mean before
+measuring AC power. It calibrates task and background using class 0 as the
+baseline. In class 1, task amplitude increases by a factor of 1.5 and
+background amplitude falls to 0.8 of baseline. The default neural SNR is
+5 dB in class 0 and about 10.46 dB in class 1. The class gains leave the
+artifacts unchanged. The 20 Hz EMG filter requires `fs > 40` Hz.
 
 ### Augment
 
-Five covariance-level augmentation routines that share the same
-SPD-manifold definitions but differ in *where* they place synthetic
-samples:
+Four methods generate synthetic matrices. A0 aligns the original trials.
 
-| Code | Function | Where it places synthetic samples |
+| Code | Function | Operation |
 |---|---|---|
-| **E0** | `augment_cov_amplitude_matched_euclidean()` | Off-manifold Euclidean perturbation, calibrated so the median anchor distance matches G0's --- the "fair" off-manifold control |
+| **E0** | `augment_cov_amplitude_matched_euclidean()` | Add Euclidean noise and calibrate the median distance to the G0 target |
 | **G0** | `augment_cov_riemannian()` | Isotropic tangent jitter at each anchor; legacy log-Euclidean baseline |
 | **G1** | `augment_cov_empirical_tangent()` | Class-aware Gaussian in tangent coordinates with Ledoit--Wolf shrinkage |
 | **G2** | `augment_cov_geodesic_mixup()` | Log-Euclidean interpolation between two anchors of the same class |
 | **A0** | `augment_cov_alignment_riemannian()` | Transductive Riemannian alignment of source covariances to the (unlabeled) target session mean |
 
-E0/G0/G1/G2 are non-transductive: they need only labeled source
-covariances and a seed. A0 is transductive and consumes the unlabeled
-target stack.
+E0 and G0 can use unlabeled source covariances. G1 and G2 require class
+labels. A0 also needs an unlabeled target session. Check the E0 diagnostic
+for the achieved ratio and the A0 diagnostics for both residuals. A warning
+indicates that a requested tolerance was missed.
 
 ### Audit
 
@@ -177,8 +192,10 @@ cell, the source-trial ids, per-method seed, and augmentation ratio.
 
 `read_calibration_manifest()` parses the CSV. Pass one cell, the source
 covariances, labels and original augmentation settings to
-`replay_from_manifest()`. The recorded seed reproduces a direct R call
-with the same inputs. Python uses a different random number generator.
+`replay_from_manifest()`. The default ratio comes from the manifest.
+For method seeds above the R integer limit, the result records both the
+original seed and the seed used by R. Compare a direct R call using
+`params$seed`. Python uses a different random number generator.
 
 A0 is intentionally not replayable from manifest seeds alone (it
 needs the target session covariances), so it is documented as a
@@ -207,15 +224,15 @@ browseVignettes("TensorEEG")
 devtools::test()
 ```
 
-The test suite contains 45 test blocks across 8 files,
-including end-to-end integration tests that exercise the full
-`sim_eeg_master() -> tensor_to_cov() -> augment_cov_*() ->
-audit_covariance_fidelity()` pipeline and verify byte-equivalent
-manifest replay.
+The tests cover simulation, covariance conversion, all four augmentation
+methods, alignment, the six fidelity measures and seeded replay.
 
 ---
 
 ## Citation
+
+For the current 0.10.1 source, cite the published article and record your
+Git commit. The following software citation applies to the archived 0.10.0 release.
 
 > Shen, Y. (2026). *TensorEEG* (v0.10.0) [Computer software]. Zenodo. [https://doi.org/10.5281/zenodo.25779244](https://doi.org/10.5281/zenodo.25779244)
 

@@ -98,3 +98,41 @@ test_that("E0 has larger mean AI distance than G0 to this pooled reference", {
                       numeric(1)))
   expect_true(d_e0 > d_g0)
 })
+
+test_that("changing covariance units preserves the six audit metrics", {
+  A <- matrix(c(2, 0.3, 0.3, 1), 2)
+  B <- matrix(c(1, -0.4, -0.4, 3), 2)
+  audit <- function(s) audit_covariance_fidelity(list(s * A), list(s * B), 1L)
+  for (s in c(1e-18, 1e-13, 1e12)) {
+    C <- s * diag(c(1, 2))
+    expect_equal(cov_affine_invariant_distance(C, C), 0, tolerance = 1e-12)
+    expect_equal(cov_affine_invariant_distance(C, 10 * C), sqrt(2) * log(10))
+    expect_equal(cov_affine_invariant_distance(10 * C, C), sqrt(2) * log(10))
+    expect_equal(cov_trace_ratio(C, C), 1)
+    expect_equal(cov_condition_ratio(s * diag(c(1, 8)), C), 4)
+    expect_equal(audit(s), audit(1), tolerance = 1e-10)
+  }
+})
+
+test_that("a relative floor treats the two spectra symmetrically", {
+  A <- diag(c(1e-15, 1))
+  B <- diag(c(1, 2))
+  d <- cov_affine_invariant_distance
+  expect_equal(d(A, B, 1e-8), d(B, A, 1e-8), tolerance = 1e-10)
+  expect_equal(d(A, A, 1e-8), 0, tolerance = 1e-12)
+  rotated <- matrix(c(1, 1 - 1e-13, 1 - 1e-13, 1), 2)
+  expect_equal(d(rotated, rotated), 0, tolerance = 1e-12)
+  expect_error(d(A, B, -1), "eigenvalue_floor")
+  expect_error(cov_trace_ratio(B, matrix(0, 2, 2)), "trace")
+  expect_true(is.na(cov_eigenvalue_correlation(matrix(1), matrix(1))))
+})
+
+test_that("audit uses the supplied reference and validates anchor indices", {
+  A <- diag(c(1, 2))
+  anchors <- list(A, 3 * A)
+  expect_equal(audit_covariance_fidelity(anchors, list(A), 1L)$trace_ratio, 0.5)
+  expect_equal(audit_covariance_fidelity(anchors, list(A), 1L, A)$trace_ratio, 1)
+  for (i in c(-1, 0, 1.5, 3, NA)) {
+    expect_error(cov_anchor_perturbation_distance(anchors, list(A), i), "anchor_idx")
+  }
+})

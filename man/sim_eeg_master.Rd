@@ -28,17 +28,17 @@ sim_eeg_master(
 
 \item{n_sources}{Integer. Number of latent sources.}
 
-\item{fs}{Numeric. Sampling frequency in Hz.}
+\item{fs}{Numeric. Sampling frequency in Hz, greater than 40 for the EMG filter.}
 
-\item{snr_neural_db}{Numeric. Target SNR (dB) for the Neural signal relative to the Background brain activity.}
+\item{snr_neural_db}{Numeric. Class 0 task-to-background SNR in dB.}
 
-\item{snr_artifact_db}{Numeric. Target SNR (dB) for the Total Neural signal relative to Fast Artifacts (EOG/EMG).}
+\item{snr_artifact_db}{Numeric. Class 0 neural-to-fast-artifact SNR in dB
+for trials with fast artifacts.}
 
-\item{drift_power_ratio}{Numeric. The ratio of Drift power relative to Neural power.
-A value of 0.5 means drift power is half the neural power (in the AC band).}
+\item{drift_power_ratio}{Numeric. Drift power divided by class 0 neural power.}
 
 \item{target_freqs}{Numeric vector (optional). Specific peak frequencies for the VAR(2) background sources.
-If NULL, frequencies are randomly drawn from 8-20 Hz.}
+If NULL, the default 8-20 Hz range is clipped below Nyquist as needed.}
 
 \item{class_labels}{Integer vector (optional). A vector of length \code{n_trials} containing 0s and 1s.
 If NULL, defaults to alternating 0/1.}
@@ -52,7 +52,11 @@ A list containing the simulation results:
 \describe{
   \item{\code{data}}{Numeric Array (n_time x n_channels x n_trials). The final simulated EEG tensor.}
   \item{\code{geometry}}{List. Contains sensor coordinates and the base mixing matrix.}
-  \item{\code{audit}}{Data frame. Trial-by-trial log of class labels and realized SNR values.}
+  \item{\code{audit}}{Data frame. Each row gives the trial, class, realized AC
+    powers (\code{Task_Power}, \code{Background_Power}, \code{Neural_Power},
+    \code{Fast_Artifact_Power}, \code{Drift_Power}) and the task-to-background
+    and neural-to-fast-artifact SNRs in dB (\code{Realized_SNR_Neural},
+    \code{Realized_SNR_Artifact}). Undefined ratios are \code{NA}.}
   \item{\code{labels}}{Integer vector. The class labels used for generation.}
   \item{\code{params}}{List. Metadata including sampling rate and source frequencies.}
 }
@@ -65,7 +69,7 @@ This function integrates:
   \item \strong{Manifold Dynamics:} Computes trial-specific rotation matrices to simulate non-stationarity.
   \item \strong{Source Activity:} Generates task-related ERPs (Gabor) and background oscillations (VAR2).
   \item \strong{Artifact Injection:} Adds EOG, EMG, and Drift noise with precise SNR control.
-  \item \strong{Closed-Loop SNR:} Automatically adjusts component amplitudes to meet target dB levels.
+  \item \strong{Closed-Loop SNR:} Calibrates gains before applying the class effects.
 }
 }
 \details{
@@ -75,6 +79,9 @@ The simulation implements a class-dependent logic:
     weaker background activity (amplitude 0.8x), simulating Event-Related Desynchronization (ERD) or strong ERPs.
   \item \strong{Class 0:} Baseline task activation (amplitude 1.0x) and normal background (1.0x).
 }
-The Signal-to-Noise Ratio (SNR) is calibrated using "Effective AC Power" (High-Pass > 0.1Hz)
-to ensure that high-amplitude low-frequency drifts do not bias the mixing ratios.
+The simulator calibrates each trial using its class 0 components.
+It then applies the class gains to task and background alone. For
+identical random draws, both classes have the same artifacts. Class 1
+increases the task-to-background SNR by \code{20 * log10(1.5 / 0.8)}
+(about 5.46 dB). All powers use \code{\link{calc_ac_power}}.
 }

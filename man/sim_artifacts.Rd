@@ -11,7 +11,7 @@ sim_artifacts(n_time, n_channels, fs, coords_sens)
 
 \item{n_channels}{Integer. Number of EEG channels.}
 
-\item{fs}{Numeric. Sampling frequency in Hz.}
+\item{fs}{Numeric. Sampling frequency in Hz, greater than 40 for the EMG filter.}
 
 \item{coords_sens}{Matrix (n_channels x 3). XYZ coordinates of the sensors, used to calculate
 spatial projections for EOG and spatial clustering for EMG.}

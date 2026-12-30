@@ -4,16 +4,12 @@ matrices in the ambient Euclidean space and projects back to the SPD
 cone. The Gaussian noise scale \(\sigma_E\) is calibrated so that
 the median anchor-to-augmented log-Euclidean distance matches that
 of augment_cov_riemannian (G0) at a reference sigma.
-This removes the “unfair magnitude” critique that an uncalibrated
-Euclidean baseline would otherwise invite. Synthetic covariances
-inherit anchor labels with no synthetic label perturbation."><meta property="og:description" content="Off-manifold negative-control augmentation that perturbs covariance
+Synthetic covariances inherit their anchor labels."><meta property="og:description" content="Off-manifold negative-control augmentation that perturbs covariance
 matrices in the ambient Euclidean space and projects back to the SPD
 cone. The Gaussian noise scale \(\sigma_E\) is calibrated so that
 the median anchor-to-augmented log-Euclidean distance matches that
 of augment_cov_riemannian (G0) at a reference sigma.
-This removes the “unfair magnitude” critique that an uncalibrated
-Euclidean baseline would otherwise invite. Synthetic covariances
-inherit anchor labels with no synthetic label perturbation."></head><body>
+Synthetic covariances inherit their anchor labels."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -21,7 +17,7 @@ inherit anchor labels with no synthetic label perturbation."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">TensorEEG</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,9 +55,7 @@ matrices in the ambient Euclidean space and projects back to the SPD
 cone. The Gaussian noise scale \(\sigma_E\) is calibrated so that
 the median anchor-to-augmented log-Euclidean distance matches that
 of <code><a href="augment_cov_riemannian.html">augment_cov_riemannian</a></code> (G0) at a reference <code>sigma</code>.
-This removes the “unfair magnitude” critique that an uncalibrated
-Euclidean baseline would otherwise invite. Synthetic covariances
-inherit anchor labels with no synthetic label perturbation.</p>
+Synthetic covariances inherit their anchor labels.</p>
     </div>
 
     <div class="section level2">
@@ -72,7 +66,7 @@ inherit anchor labels with no synthetic label perturbation.</p>
 <span>  g0_sigma <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>  labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  eigenvalue_floor <span class="op">=</span> <span class="fl">1e-06</span>,</span>
+<span>  eigenvalue_floor <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  tolerance_relative <span class="op">=</span> <span class="fl">0.1</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -104,8 +98,10 @@ matching target for E0 (default 0.10, paired with the default of
 
 
 <dt id="arg-eigenvalue-floor">eigenvalue_floor<a class="anchor" aria-label="anchor" href="#arg-eigenvalue-floor"></a></dt>
-<dd><p>Positive scalar floor used by the SPD
-projection.</p></dd>
+<dd><p>Positive absolute eigenvalue floor for projection.
+By default, use one millionth of the median per-anchor mean variance,
+capped at half the smallest anchor eigenvalue. Projection also protects
+against floating-point roundoff at the scale of each matrix.</p></dd>
 
 
 <dt id="arg-tolerance-relative">tolerance_relative<a class="anchor" aria-label="anchor" href="#arg-tolerance-relative"></a></dt>
@@ -122,18 +118,14 @@ projection.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>For each anchor \(\mathbf{C}_i \in \mathcal{S}_{++}^{C}\):</p><ol><li><p>Compute the target median log-Euclidean distance from the
-        G0 generator at <code>g0_sigma</code>.</p></li>
-<li><p>Search a single scalar \(\sigma_E\) on a log-spaced grid
-        (default 41 points spanning \([10^{-3}, 10^{2}]\)) so
-        that \(\mathrm{median}(d_{\mathrm{LE}}(\mathbf{C}_i,
-        \tilde{\mathbf{C}}_{ij}))\) matches the G0 target.</p></li>
-<li><p>Final E0 stack: sample symmetric Gaussian noise
-        \(\mathbf{H}_{ik} = (\mathbf{N}_{ik} + \mathbf{N}_{ik}^{\top})/2\),
-        \(\mathbf{N}_{ik}\sim\mathcal{N}(0,\sigma_E^2 \mathbf{I})\),
-        add to \(\mathbf{C}_i\), and project back to the SPD cone
-        by clipping eigenvalues at <code>eigenvalue_floor</code>.</p></li>
-</ol></div>
+    <p>E0 draws symmetric Gaussian noise once per replicate. It scales the same
+draws throughout the search, projects each perturbed matrix onto the SPD
+cone, and measures the median log-Euclidean distance to the anchors.
+Starting from the median minimum anchor eigenvalue times <code>g0_sigma</code>,
+the search doubles the noise scale to bracket the target and then bisects
+the interval. It returns the closest evaluated stack and warns if the
+achieved distance exceeds the requested relative tolerance.</p>
+    </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="augment_cov_riemannian.html">augment_cov_riemannian</a></code>.</p></div>
