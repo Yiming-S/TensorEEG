@@ -9,8 +9,10 @@ authors:
     email: "yiming.shen001@umb.edu"
     orcid: "https://orcid.org/0009-0004-6282-3755"
 version: "0.10.0"
+date-released: "2026-12-30"
+doi: "10.5281/zenodo.25779243"
 repository-code: "https://github.com/Yiming-S/TensorEEG"
-url: "https://github.com/Yiming-S/TensorEEG"
+url: "https://yiming-s.github.io/TensorEEG/"
 license: MIT
 preferred-citation:
   type: article

@@ -1,0 +1,21 @@
+/* Long R function names and equations should stay within the content column. */
+main table code,
+main dt code {
+  overflow-wrap: anywhere;
+}
+
+main math[display="block"] {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+@media (max-width: 767px) {
+  main table.table {
+    display: block;
+    overflow-x: auto;
+  }
+
+  main table.table td {
+    min-width: 8rem;
+  }
+}

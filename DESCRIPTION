@@ -31,3 +31,5 @@ Suggests:
 VignetteBuilder: knitr
 LazyData: true
 Config/testthat/edition: 3
+URL: https://yiming-s.github.io/TensorEEG/, https://github.com/Yiming-S/TensorEEG
+BugReports: https://github.com/Yiming-S/TensorEEG/issues

@@ -10,9 +10,13 @@
 
 [![R](https://img.shields.io/badge/R-%E2%89%A53.5.0-blue)](https://cran.r-project.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE.md)
-[![Version](https://img.shields.io/badge/version-0.10.0-orange)](DESCRIPTION)
+[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25779243.svg)](https://doi.org/10.5281/zenodo.25779243)
+[![Tests](https://github.com/Yiming-S/TensorEEG/actions/workflows/R-CMD-check.yaml/badge.svg?branch=main)](https://github.com/Yiming-S/TensorEEG/actions/workflows/R-CMD-check.yaml)
+[![Version](https://img.shields.io/badge/version-0.10.0-orange)](https://github.com/Yiming-S/TensorEEG/blob/main/DESCRIPTION)
 
-TensorEEG is an R package that does two things end-to-end:
+[Documentation](https://yiming-s.github.io/TensorEEG/) · [Function reference](https://yiming-s.github.io/TensorEEG/reference/) · [Tutorials](https://yiming-s.github.io/TensorEEG/articles/) · [Python package](https://yiming-s.github.io/TensorEEG-py/)
+
+TensorEEG supports two workflows.
 
 1. **Simulate** physically-consistent synthetic EEG as a 3rd-order tensor
    $\mathcal{X} \in \mathbb{R}^{T \times C \times K}$, with volume-conduction
@@ -20,7 +24,7 @@ TensorEEG is an R package that does two things end-to-end:
 2. **Audit** covariance-level data augmentation for cross-session BCI
    transfer through a covariance-aware augmentation family
    (E0 / G0 / G1 / G2 / A0), a six-metric covariance fidelity audit,
-   and manifest-based replay for cross-language reproducibility.
+   and a shared manifest format for replay in R and Python.
 
 TensorEEG is the companion R package for Yiming Shen's
 [Covariance-Aware Augmentation for Cross-Session BCI: A Multi-Dataset Evaluation](https://doi.org/10.3390/sym18121952),
@@ -33,10 +37,10 @@ for the EEG and simulation experiments.
 
 | Module | Functions | What they do |
 |---|---|---|
-| **Augmentation family** | `augment_cov_amplitude_matched_euclidean()` (E0), `augment_cov_riemannian()` (G0), `augment_cov_empirical_tangent()` (G1), `augment_cov_geodesic_mixup()` (G2), `augment_cov_alignment_riemannian()` (A0) | Five SPD-aware ways to expand a covariance set, ranging from off-manifold Euclidean control to log-Euclidean geodesic mixup |
+| **Augmentation family** | `augment_cov_amplitude_matched_euclidean()` (E0), `augment_cov_riemannian()` (G0), `augment_cov_empirical_tangent()` (G1), `augment_cov_geodesic_mixup()` (G2), `augment_cov_alignment_riemannian()` (A0) | Four ways to generate synthetic covariance matrices and one method for aligning sessions |
 | **Fidelity audit** | `audit_covariance_fidelity()` and six standalone metrics | Compare covariance geometry and power. Evaluate decoding accuracy separately. |
 | **Manifest replay** | `read_calibration_manifest()`, `replay_from_manifest()` | Read the shared manifest format and repeat a seeded augmentation in R |
-| **Drift options** | `generate_drift_rotations(process = "ou" \| "fbm", hurst = ...)` | Mean-reverting OU/AR(1) drift (default) or long-memory fBm drift via Mandelbrot--van Ness kernel |
+| **Drift options** | `generate_drift_rotations()` with `process = "ou"` or `process = "fbm"` | Mean-reverting OU/AR(1) drift (default) or long-memory fBm drift via Mandelbrot--van Ness kernel |
 | **G0 warning** | Internal `.warn_synthetic_real_ratio()` | Flags ratios of 3:1 or higher with 10–39 anchors. [Shen (2026)](https://doi.org/10.3390/sym18121952) found that the effect of G0 depended on the classifier's covariance estimator. |
 | **Bundled examples** | `data(example_anchors)`, `inst/extdata/example_manifest.csv` | Eight 6 x 6 SPD anchors and a 10-row manifest; vignettes and tests run out of the box without external data |
 
@@ -45,8 +49,8 @@ for the EEG and simulation experiments.
 ## Installation
 
 ```r
-# install.packages("devtools")
-devtools::install_github("Yiming-S/TensorEEG", build_vignettes = TRUE)
+if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
+remotes::install_github("Yiming-S/TensorEEG@v0.10.0", build_vignettes = TRUE)
 ```
 
 To get the vignettes locally you must pass `build_vignettes = TRUE`;
@@ -190,9 +194,9 @@ browseVignettes("TensorEEG")
 
 | Vignette | What it walks through |
 |---|---|
-| [`tensoreeg-validation`](vignettes/tensoreeg-validation.Rmd) | Spatial and temporal covariance validation of `sim_eeg_master()` --- volume conduction, low-rank source structure, ACF peaks at the configured target frequencies |
-| [`covariance-audit`](vignettes/covariance-audit.Rmd) | The end-to-end E0 / G0 / G1 / G2 fidelity audit on the bundled `example_anchors`, reproducing the ranking shown above |
-| [`manifest-replay`](vignettes/manifest-replay.Rmd) | Read the bundled manifest, replay each method in R and compare G2 with a direct seeded R call |
+| [`tensoreeg-validation`](https://yiming-s.github.io/TensorEEG/articles/tensoreeg-validation.html) | Spatial and temporal covariance validation of `sim_eeg_master()` --- volume conduction, low-rank source structure, ACF peaks at the configured target frequencies |
+| [`covariance-audit`](https://yiming-s.github.io/TensorEEG/articles/covariance-audit.html) | The end-to-end E0 / G0 / G1 / G2 fidelity audit on the bundled `example_anchors`, reproducing the ranking shown above |
+| [`manifest-replay`](https://yiming-s.github.io/TensorEEG/articles/manifest-replay.html) | Read the bundled manifest, replay each method in R and compare G2 with a direct seeded R call |
 
 ---
 
@@ -213,6 +217,10 @@ manifest replay.
 
 ## Citation
 
+> Shen, Y. (2026). *TensorEEG* (v0.10.0) [Computer software]. Zenodo. [https://doi.org/10.5281/zenodo.25779244](https://doi.org/10.5281/zenodo.25779244)
+
+[All versions on Zenodo](https://doi.org/10.5281/zenodo.25779243) · [GitHub release](https://github.com/Yiming-S/TensorEEG/releases/tag/v0.10.0)
+
 If you use TensorEEG in published work, please cite the
 [article](https://doi.org/10.3390/sym18121952) and the software version you used.
 Run `citation("TensorEEG")` in R to display both references.
@@ -231,12 +239,13 @@ Run `citation("TensorEEG")` in R to display both references.
 }
 
 @software{ShenTensorEEG2026,
-  author = {Shen, Yiming},
-  title  = {TensorEEG: A covariance-aware EEG simulation and
-            augmentation toolkit},
-  version = {0.10.0},
-  year    = {2026},
-  url     = {https://github.com/Yiming-S/TensorEEG}
+  author    = {Shen, Yiming},
+  title     = {{TensorEEG}},
+  version   = {0.10.0},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25779244},
+  url       = {https://doi.org/10.5281/zenodo.25779244}
 }
 ```
 

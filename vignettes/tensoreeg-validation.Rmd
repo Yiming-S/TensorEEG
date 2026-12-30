@@ -106,7 +106,7 @@ lags_ms <- (0:100) / fs * 1000
 
 ## Visualisation dashboard
 
-```{r dashboard, fig.width = 8, fig.height = 7}
+```{r dashboard, fig.width = 8, fig.height = 7, fig.alt = "Four panels show spatial covariance, the first 20 spatial eigenvalues, temporal covariance and the average autocorrelation with markers at 50 and 100 ms."}
 op <- par(mfrow = c(2, 2), mar = c(4, 4, 3, 2))
 
 # Plot 1: spatial covariance heatmap

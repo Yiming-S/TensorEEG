@@ -149,7 +149,7 @@ preserving different amounts of variation within each class.
 
 The bars compare the four methods on the bundled example.
 
-```{r plot, fig.width = 6, fig.height = 4}
+```{r plot, fig.width = 6, fig.height = 4, fig.alt = "For the eight example anchors, the normalised distance to the pooled mean decreases from E0 to G0, G1 and G2."}
 op <- par(mar = c(4, 4.2, 3, 1))
 barplot(
   audit_table$LE_normalized,

@@ -11,3 +11,6 @@
 ^LICENSE\.md$
 ^\.github$
 ^CITATION\.cff$
+^docs$
+^_pkgdown\.yml$
+^pkgdown$

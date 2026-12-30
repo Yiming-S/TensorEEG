@@ -1,0 +1,78 @@
+url: https://yiming-s.github.io/TensorEEG/
+template:
+  bootstrap: 5
+repo:
+  branch: main
+home:
+  links:
+    - text: Zenodo archive (v0.10.0)
+      href: https://doi.org/10.5281/zenodo.25779244
+    - text: Published study
+      href: https://doi.org/10.3390/sym18121952
+    - text: Python documentation
+      href: https://yiming-s.github.io/TensorEEG-py/
+navbar:
+  structure:
+    left: [start, articles, reference]
+    right: [search, github]
+  components:
+    start:
+      text: Quick start
+      href: index.html#quick-start
+    articles:
+      text: Tutorials
+      menu:
+        - text: Validate an EEG simulation
+          href: articles/tensoreeg-validation.html
+        - text: Audit covariance augmentation
+          href: articles/covariance-audit.html
+        - text: Replay a calibration manifest
+          href: articles/manifest-replay.html
+reference:
+  - title: Simulate EEG trials and sessions
+    contents:
+      - sim_eeg_master
+      - sim_multirun_session
+      - validate_sim_eeg
+      - tensor_to_cov
+  - title: Augment and align covariances
+    contents:
+      - augment_cov_amplitude_matched_euclidean
+      - augment_cov_riemannian
+      - augment_cov_empirical_tangent
+      - augment_cov_geodesic_mixup
+      - augment_cov_alignment_riemannian
+  - title: Measure covariance fidelity
+    contents:
+      - audit_covariance_fidelity
+      - cov_logeuclidean_distance
+      - cov_affine_invariant_distance
+      - cov_eigenvalue_correlation
+      - cov_trace_ratio
+      - cov_condition_ratio
+      - cov_anchor_perturbation_distance
+  - title: Run the bundled example and replay a manifest
+    contents:
+      - example_anchors
+      - read_calibration_manifest
+      - replay_from_manifest
+  - title: Plot simulations
+    contents:
+      - plot_sim_dashboard
+      - plot_artifact_components
+      - plot_run_drift
+      - plot_topomap
+  - title: Configure sources, mixing, and drift
+    contents:
+      - setup_var2_system
+      - sim_source_var2
+      - sim_source_task
+      - sim_artifacts
+      - generate_geometry_mixing
+      - generate_drift_rotations
+      - calc_ac_power
+      - rbf_kernel
+  - title: Internal helpers
+    contents:
+      - .interpolate_topomap
+      - .is_whole_number

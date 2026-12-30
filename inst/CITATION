@@ -15,4 +15,6 @@ bibentry("Manual",
          title = paste0("{TensorEEG}: ", meta$Title),
          year = "2026",
          note = paste("R package version", meta$Version),
-         url = "https://github.com/Yiming-S/TensorEEG")
+         publisher = "Zenodo",
+         doi = "10.5281/zenodo.25779244",
+         url = "https://github.com/Yiming-S/TensorEEG/releases/tag/v0.10.0")
