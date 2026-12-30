@@ -10,7 +10,7 @@
 
 [![R](https://img.shields.io/badge/R-%E2%89%A53.5.0-blue)](https://cran.r-project.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE.md)
-[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25779243.svg)](https://doi.org/10.5281/zenodo.25779243)
+[![Zenodo DOI for v0.10.1](https://zenodo.org/badge/DOI/10.5281/zenodo.25779855.svg)](https://doi.org/10.5281/zenodo.25779855)
 [![Tests](https://github.com/Yiming-S/TensorEEG/actions/workflows/R-CMD-check.yaml/badge.svg?branch=main)](https://github.com/Yiming-S/TensorEEG/actions/workflows/R-CMD-check.yaml)
 [![Version](https://img.shields.io/badge/version-0.10.1-orange)](https://github.com/Yiming-S/TensorEEG/blob/main/DESCRIPTION)
 
@@ -63,7 +63,7 @@ record the package version, language, input matrices, parameters and seed.
 
 ```r
 if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
-remotes::install_github("Yiming-S/TensorEEG", build_vignettes = TRUE)
+remotes::install_github("Yiming-S/TensorEEG@v0.10.1", build_vignettes = TRUE)
 ```
 
 To get the vignettes locally you must pass `build_vignettes = TRUE`;
@@ -231,15 +231,13 @@ methods, alignment, the six fidelity measures and seeded replay.
 
 ## Citation
 
-For the current 0.10.1 source, cite the published article and record your
-Git commit. The following software citation applies to the archived 0.10.0 release.
+Cite the [article](https://doi.org/10.3390/sym18121952) for the methods and the
+Zenodo record for the software version you used.
 
-> Shen, Y. (2026). *TensorEEG* (v0.10.0) [Computer software]. Zenodo. [https://doi.org/10.5281/zenodo.25779244](https://doi.org/10.5281/zenodo.25779244)
+> Shen, Y. (2026). *TensorEEG* (v0.10.1) [Computer software]. Zenodo. [https://doi.org/10.5281/zenodo.25779855](https://doi.org/10.5281/zenodo.25779855)
 
-[All versions on Zenodo](https://doi.org/10.5281/zenodo.25779243) · [GitHub release](https://github.com/Yiming-S/TensorEEG/releases/tag/v0.10.0)
+[All versions on Zenodo](https://doi.org/10.5281/zenodo.25779243) · [GitHub release](https://github.com/Yiming-S/TensorEEG/releases/tag/v0.10.1)
 
-If you use TensorEEG in published work, please cite the
-[article](https://doi.org/10.3390/sym18121952) and the software version you used.
 Run `citation("TensorEEG")` in R to display both references.
 
 ```bibtex
@@ -258,11 +256,11 @@ Run `citation("TensorEEG")` in R to display both references.
 @software{ShenTensorEEG2026,
   author    = {Shen, Yiming},
   title     = {{TensorEEG}},
-  version   = {0.10.0},
+  version   = {0.10.1},
   year      = {2026},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.25779244},
-  url       = {https://doi.org/10.5281/zenodo.25779244}
+  doi       = {10.5281/zenodo.25779855},
+  url       = {https://doi.org/10.5281/zenodo.25779855}
 }
 ```
 

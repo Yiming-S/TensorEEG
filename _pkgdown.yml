@@ -5,8 +5,8 @@ repo:
   branch: main
 home:
   links:
-    - text: Zenodo archive (v0.10.0)
-      href: https://doi.org/10.5281/zenodo.25779244
+    - text: Zenodo archive (v0.10.1)
+      href: https://doi.org/10.5281/zenodo.25779855
     - text: Published study
       href: https://doi.org/10.3390/sym18121952
     - text: Python documentation
